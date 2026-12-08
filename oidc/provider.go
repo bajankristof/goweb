@@ -3,17 +3,22 @@ package oidc
 import (
 	"context"
 	"fmt"
+	"net/http"
 	"sync"
+	"time"
 
 	"github.com/coreos/go-oidc/v3/oidc"
 	"golang.org/x/oauth2"
 )
+
+const defaultTimeout = 10 * time.Second
 
 type Provider struct {
 	issuerURL    string
 	clientID     string
 	clientSecret string
 	scopes       []string
+	client       *http.Client
 
 	mu    sync.Mutex
 	inner *oidc.Provider
@@ -30,6 +35,7 @@ func NewProvider(
 		clientID:     clientID,
 		clientSecret: clientSecret,
 		scopes:       []string{oidc.ScopeOpenID, "profile", "email"},
+		client:       &http.Client{Timeout: defaultTimeout},
 	}
 
 	for _, opt := range opts {
@@ -70,7 +76,7 @@ func (p *Provider) Exchange(
 		return Identity{}, err
 	}
 
-	t, err := p.config(dp, redirectURL).Exchange(ctx, code, oauth2.VerifierOption(codeVerifier))
+	t, err := p.config(dp, redirectURL).Exchange(p.clientContext(ctx), code, oauth2.VerifierOption(codeVerifier))
 	if err != nil {
 		return Identity{}, fmt.Errorf("%w: %w", ErrCodeExchange, err)
 	}
@@ -105,13 +111,17 @@ func (p *Provider) discover(ctx context.Context) (*oidc.Provider, error) {
 		return p.inner, nil
 	}
 
-	dp, err := oidc.NewProvider(context.WithoutCancel(ctx), p.issuerURL)
+	dp, err := oidc.NewProvider(p.clientContext(context.WithoutCancel(ctx)), p.issuerURL)
 	if err != nil {
 		return nil, fmt.Errorf("%w: %w", ErrDiscovery, err)
 	}
 
 	p.inner = dp
 	return dp, nil
+}
+
+func (p *Provider) clientContext(ctx context.Context) context.Context {
+	return oidc.ClientContext(ctx, p.client)
 }
 
 func (p *Provider) config(dp *oidc.Provider, redirectURL string) *oauth2.Config {
@@ -129,5 +139,11 @@ type ProviderOption func(*Provider)
 func WithScopes(scopes ...string) ProviderOption {
 	return func(p *Provider) {
 		p.scopes = scopes
+	}
+}
+
+func WithTimeout(d time.Duration) ProviderOption {
+	return func(p *Provider) {
+		p.client = &http.Client{Timeout: d}
 	}
 }

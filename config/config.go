@@ -84,6 +84,13 @@ func (c *Config) Load(ctx context.Context, paths ...string) error {
 		c.OIDC["default"] = idpc
 	}
 
+	for name, idpc := range c.OIDC {
+		if idpc.Timeout == 0 {
+			idpc.Timeout = Duration(10 * time.Second)
+		}
+		c.OIDC[name] = idpc
+	}
+
 	return nil
 }
 

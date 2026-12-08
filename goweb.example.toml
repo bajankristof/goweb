@@ -23,6 +23,7 @@ signing_key = ""
 issuer_url = "https://accounts.google.com"
 client_id = ""
 client_secret = ""
+# timeout = "10s"
 
 # [log]
 # level = "info"    # debug | info | warn | error
