@@ -96,10 +96,10 @@ func (c *Config) Load(ctx context.Context, paths ...string) error {
 		c.OIDC[name] = pc
 	}
 
-	return c.validate()
+	return c.Validate()
 }
 
-func (c *Config) validate() error {
+func (c *Config) Validate() error {
 	var errs []error
 
 	if u := c.Server.PublicURL; u.Host == "" || (u.Scheme != "http" && u.Scheme != "https") {

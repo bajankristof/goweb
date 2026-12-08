@@ -66,8 +66,8 @@ func New(ctx context.Context, cfg *config.Config) (*Platform, error) {
 			c.IssuerURL.String(),
 			c.ClientID,
 			c.ClientSecret,
-			oidc.WithTimeout(c.Timeout.Unwrap()),
 			oidc.WithAllowedEmails(c.AllowedEmails...),
+			oidc.WithTimeout(c.Timeout.Unwrap()),
 		))
 	}
 
