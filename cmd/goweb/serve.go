@@ -15,6 +15,7 @@ import (
 	"github.com/bajankristof/goweb/config"
 	"github.com/bajankristof/goweb/frontend"
 	"github.com/bajankristof/goweb/httpapi"
+	"github.com/bajankristof/goweb/httpapi/httplog"
 	"github.com/bajankristof/goweb/httpapi/jsend"
 	"github.com/bajankristof/goweb/httpapi/middleware"
 	"github.com/bajankristof/goweb/platform"
@@ -24,7 +25,6 @@ import (
 	"github.com/go-chi/chi/v5"
 	chimiddleware "github.com/go-chi/chi/v5/middleware"
 	"github.com/go-chi/cors"
-	"github.com/go-chi/httplog/v3"
 	"github.com/urfave/cli/v3"
 	"golang.org/x/sync/errgroup"
 )
@@ -128,13 +128,7 @@ func newRouter(plat *platform.Platform, cfg config.ServerConfig) (http.Handler, 
 	r.Use(chimiddleware.Recoverer)
 	r.Use(middleware.RequestID)
 	r.Use(trust.Handler)
-	r.Use(httplog.RequestLogger(slog.Default(), &httplog.Options{
-		Level:  slog.LevelInfo,
-		Schema: httplog.SchemaOTEL,
-		Skip: func(req *http.Request, _ int) bool {
-			return errors.Is(req.Context().Err(), context.Canceled)
-		},
-	}))
+	r.Use(httplog.RequestLogger(slog.Default()))
 	r.Use(cop.Handler)
 	r.Use(cors.Handler(cors.Options{
 		AllowedOrigins:   cfg.AllowedOrigins,
@@ -144,7 +138,7 @@ func newRouter(plat *platform.Platform, cfg config.ServerConfig) (http.Handler, 
 		AllowCredentials: true,
 		MaxAge:           300,
 	}))
-	r.Use(middleware.SecurityHeaders)
+	r.Use(middleware.SecurityHeaders(cfg.IsSecure()))
 	r.Use(chimiddleware.RequestSize(cfg.MaxBodySize.Int64()))
 
 	r.Get("/healthz", func(w http.ResponseWriter, r *http.Request) {
@@ -162,25 +156,29 @@ func newRouter(plat *platform.Platform, cfg config.ServerConfig) (http.Handler, 
 		w.WriteHeader(http.StatusNoContent)
 	})
 
-	r.Get(authhttp.PathSignIn, authhttp.SignInHandler(a.OIDCFlow, authhttp.WithPublicURL(cfg.PublicURL.Unwrap())))
-	r.Get(authhttp.PathCallback, authhttp.CallbackHandler(a.OIDCFlow, a.AuthService))
-	r.With(authenticate).Post(authhttp.PathSignOut, authhttp.SignOutHandler(a.AuthService))
+	r.Group(func(r chi.Router) {
+		r.Use(middleware.NoStore)
 
-	r.Route("/api/v1", func(r chi.Router) {
-		r.Use(authenticate)
+		r.With(authenticate).Get(authhttp.PathSignIn, authhttp.SignInHandler(a.OIDCFlow, cfg.PublicURL.Unwrap()))
+		r.Get(authhttp.PathCallback, authhttp.CallbackHandler(a.OIDCFlow, a.AuthService))
+		r.With(authenticate).Post(authhttp.PathSignOut, authhttp.SignOutHandler(a.AuthService))
 
-		r.Get("/info", func(w http.ResponseWriter, r *http.Request) {
-			jsend.Write(w, r, httpapi.Info{
-				Version: goweb.Version,
-				Auth:    httpapi.AuthInfo{Providers: a.OIDCFlow.Providers()},
+		r.Route("/api/v1", func(r chi.Router) {
+			r.Use(authenticate)
+
+			r.Get("/info", func(w http.ResponseWriter, r *http.Request) {
+				jsend.Write(w, r, httpapi.Info{
+					Version: goweb.Version,
+					Auth:    httpapi.AuthInfo{Providers: a.OIDCFlow.Providers()},
+				})
 			})
-		})
-		r.Get("/users/me", userhttp.GetCurrentHandler(a.UserService))
-		r.Get("/sessions", sessionhttp.ListHandler(a.SessionService))
-		r.Delete("/sessions/{id}", sessionhttp.RevokeHandler(a.SessionService))
+			r.Get("/users/me", userhttp.GetCurrentHandler(a.UserService))
+			r.Get("/sessions", sessionhttp.ListHandler(a.SessionService))
+			r.Delete("/sessions/{id}", sessionhttp.RevokeHandler(a.SessionService))
 
-		r.HandleFunc("/*", func(w http.ResponseWriter, r *http.Request) {
-			jsend.WriteError(w, r, goweb.Errorf(goweb.ErrorCodeNotFound, "route not found"))
+			r.HandleFunc("/*", func(w http.ResponseWriter, r *http.Request) {
+				jsend.WriteError(w, r, goweb.Errorf(goweb.ErrorCodeNotFound, "route not found"))
+			})
 		})
 	})
 

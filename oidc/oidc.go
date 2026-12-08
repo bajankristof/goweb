@@ -11,6 +11,8 @@ var (
 	ErrAuthorizationExpired = goweb.Errorf(goweb.ErrorCodeInvalid, "authorization expired")
 	ErrAuthorizationDenied  = goweb.Errorf(goweb.ErrorCodeForbidden, "authorization denied")
 	ErrInvalidFlow          = goweb.Errorf(goweb.ErrorCodeInvalid, "invalid flow")
+	ErrEmailNotVerified     = goweb.Errorf(goweb.ErrorCodeForbidden, "email not verified")
+	ErrEmailNotAllowed      = goweb.Errorf(goweb.ErrorCodeForbidden, "email not allowed")
 
 	ErrDiscovery      = errors.New("discovery failed")
 	ErrCodeExchange   = errors.New("code exchange failed")

@@ -22,3 +22,7 @@ type ServerConfig struct {
 func (c ServerConfig) Addr() string {
 	return net.JoinHostPort(c.Host, strconv.Itoa(c.Port))
 }
+
+func (c ServerConfig) IsSecure() bool {
+	return c.PublicURL.Scheme == "https"
+}

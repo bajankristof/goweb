@@ -65,8 +65,9 @@ func (q *Queries) CreateSession(ctx context.Context, arg CreateSessionParams) (S
 }
 
 const getSessionByTokenHash = `-- name: GetSessionByTokenHash :one
-SELECT id, user_id, token_hash, user_agent, expires_at, last_seen_at, created_at, revoked_at FROM sessions
-WHERE token_hash = $1
+SELECT sessions.id, sessions.user_id, sessions.token_hash, sessions.user_agent, sessions.expires_at, sessions.last_seen_at, sessions.created_at, sessions.revoked_at FROM sessions
+JOIN users ON users.id = sessions.user_id
+WHERE sessions.token_hash = $1 AND users.deleted_at IS NULL
 `
 
 func (q *Queries) GetSessionByTokenHash(ctx context.Context, tokenHash string) (Session, error) {

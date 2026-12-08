@@ -62,7 +62,13 @@ func New(ctx context.Context, cfg *config.Config) (*Platform, error) {
 
 	p.OIDCRegistry = oidc.NewRegistry()
 	for name, c := range cfg.OIDC {
-		p.OIDCRegistry.Add(name, oidc.NewProvider(c.IssuerURL.String(), c.ClientID, c.ClientSecret))
+		p.OIDCRegistry.Add(name, oidc.NewProvider(
+			c.IssuerURL.String(),
+			c.ClientID,
+			c.ClientSecret,
+			oidc.WithAllowedEmails(c.AllowedEmails...),
+			oidc.WithTimeout(c.Timeout.Unwrap()),
+		))
 	}
 
 	return p, nil

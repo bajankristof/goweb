@@ -3,20 +3,28 @@ package oidc
 import (
 	"context"
 	"fmt"
+	"net/http"
+	"path"
+	"strings"
 	"sync"
+	"time"
 
 	"github.com/coreos/go-oidc/v3/oidc"
 	"golang.org/x/oauth2"
 )
 
-type Provider struct {
-	issuerURL    string
-	clientID     string
-	clientSecret string
-	scopes       []string
+const defaultTimeout = 10 * time.Second
 
-	mu    sync.Mutex
-	inner *oidc.Provider
+type Provider struct {
+	issuerURL     string
+	clientID      string
+	clientSecret  string
+	scopes        []string
+	allowedEmails []string
+
+	client *http.Client
+	mu     sync.Mutex
+	inner  *oidc.Provider
 }
 
 func NewProvider(
@@ -30,6 +38,7 @@ func NewProvider(
 		clientID:     clientID,
 		clientSecret: clientSecret,
 		scopes:       []string{oidc.ScopeOpenID, "profile", "email"},
+		client:       &http.Client{Timeout: defaultTimeout},
 	}
 
 	for _, opt := range opts {
@@ -70,7 +79,7 @@ func (p *Provider) Exchange(
 		return Identity{}, err
 	}
 
-	t, err := p.config(dp, redirectURL).Exchange(ctx, code, oauth2.VerifierOption(codeVerifier))
+	t, err := p.config(dp, redirectURL).Exchange(oidc.ClientContext(ctx, p.client), code, oauth2.VerifierOption(codeVerifier))
 	if err != nil {
 		return Identity{}, fmt.Errorf("%w: %w", ErrCodeExchange, err)
 	}
@@ -94,7 +103,29 @@ func (p *Provider) Exchange(
 		return Identity{}, fmt.Errorf("%w: %w", ErrInvalidClaims, err)
 	}
 
+	if !identity.EmailVerified {
+		return Identity{}, ErrEmailNotVerified
+	}
+	if !p.allows(identity.Email) {
+		return Identity{}, ErrEmailNotAllowed
+	}
+
 	return identity, nil
+}
+
+func (p *Provider) allows(email string) bool {
+	if len(p.allowedEmails) == 0 {
+		return true
+	}
+
+	email = strings.ToLower(email)
+	for _, pattern := range p.allowedEmails {
+		if ok, _ := path.Match(pattern, email); ok || pattern == "*" {
+			return true
+		}
+	}
+
+	return false
 }
 
 func (p *Provider) discover(ctx context.Context) (*oidc.Provider, error) {
@@ -105,7 +136,7 @@ func (p *Provider) discover(ctx context.Context) (*oidc.Provider, error) {
 		return p.inner, nil
 	}
 
-	dp, err := oidc.NewProvider(context.WithoutCancel(ctx), p.issuerURL)
+	dp, err := oidc.NewProvider(oidc.ClientContext(context.WithoutCancel(ctx), p.client), p.issuerURL)
 	if err != nil {
 		return nil, fmt.Errorf("%w: %w", ErrDiscovery, err)
 	}
@@ -129,5 +160,17 @@ type ProviderOption func(*Provider)
 func WithScopes(scopes ...string) ProviderOption {
 	return func(p *Provider) {
 		p.scopes = scopes
+	}
+}
+
+func WithAllowedEmails(patterns ...string) ProviderOption {
+	return func(p *Provider) {
+		p.allowedEmails = patterns
+	}
+}
+
+func WithTimeout(d time.Duration) ProviderOption {
+	return func(p *Provider) {
+		p.client = &http.Client{Timeout: d}
 	}
 }

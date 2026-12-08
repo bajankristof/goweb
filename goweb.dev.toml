@@ -3,6 +3,7 @@ level = "debug"
 format = "color"
 
 [server]
+public_url = "http://goweb.localhost"
 trusted_proxies = ["172.16.0.0/12"]
 
 [database]

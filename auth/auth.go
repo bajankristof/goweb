@@ -9,7 +9,10 @@ import (
 	"github.com/bajankristof/goweb/user"
 )
 
-var ErrInvalidCredentials = goweb.Errorf(goweb.ErrorCodeUnauthenticated, "invalid credentials")
+var (
+	ErrInvalidCredentials = goweb.Errorf(goweb.ErrorCodeUnauthenticated, "invalid credentials")
+	ErrUserDeleted        = goweb.Errorf(goweb.ErrorCodeForbidden, "user deleted")
+)
 
 type Authenticator interface {
 	Authenticate(ctx context.Context, credential string) (principal.Principal, error)
