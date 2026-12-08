@@ -59,7 +59,7 @@ services:
           - id.goweb.localhost
 
   db:
-    image: postgres:18.7-alpine
+    image: postgres:19.0-alpine
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres
