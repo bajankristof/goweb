@@ -1,3 +1,15 @@
+[server]
+public_url = ""
+# host = ""
+# port = 8080
+# read_timeout = "15s"
+# write_timeout = "15s"
+# idle_timeout = "60s"
+# shutdown_timeout = "15s"
+# max_body_size = "1MiB"
+# allowed_origins = []
+# trusted_proxies = ["127.0.0.1/32", "::1/128"]
+
 [database]
 url = ""
 # auto_migrate = true
@@ -15,18 +27,6 @@ client_secret = ""
 # [log]
 # level = "info"    # debug | info | warn | error
 # format = "text"   # text | color | json
-
-# [server]
-# host = ""
-# port = 8080
-# public_url = ""
-# read_timeout = "15s"
-# write_timeout = "15s"
-# idle_timeout = "60s"
-# shutdown_timeout = "15s"
-# max_body_size = "1MiB"
-# allowed_origins = []
-# trusted_proxies = ["127.0.0.1/32", "::1/128"]
 
 # [auth]
 # session_idle_timeout = "720h"

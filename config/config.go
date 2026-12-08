@@ -86,3 +86,13 @@ func (c *Config) Load(ctx context.Context, paths ...string) error {
 
 	return nil
 }
+
+func (c *Config) Validate() error {
+	var errs []error
+
+	if u := c.Server.PublicURL; u.Host == "" || (u.Scheme != "http" && u.Scheme != "https") {
+		errs = append(errs, errors.New("server.public_url must be an absolute http or https url"))
+	}
+
+	return errors.Join(errs...)
+}

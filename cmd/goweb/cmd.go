@@ -37,6 +37,9 @@ func loadConfig(ctx context.Context, cmd *cli.Command) (*config.Config, error) {
 	if err != nil {
 		return nil, err
 	}
+	if err := cfg.Validate(); err != nil {
+		return nil, err
+	}
 
 	slog.SetDefault(slog.New(cfg.Log.Handler()))
 
