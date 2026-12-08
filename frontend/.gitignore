@@ -9,7 +9,8 @@ lerna-debug.log*
 
 .pnpm-store
 node_modules
-dist
+dist/*
+!dist/.gitkeep
 dist-ssr
 *.local
 

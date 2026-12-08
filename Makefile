@@ -15,13 +15,13 @@ lint:
 	golangci-lint run
 
 dev:
-	air
+	go tool air
 
 sqlc:
-	sqlc generate
+	go tool sqlc generate
 
 migration:
-	(cd sqlstore/schema && goose create new sql)
+	(cd sqlstore/schema && go tool goose create new sql)
 
 # install: build
 # 	@sudo ln -s $(shell pwd)/bin/goweb /usr/local/bin/goweb

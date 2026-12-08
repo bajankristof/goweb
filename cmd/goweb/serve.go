@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"net"
 	"net/http"
+	"time"
 
 	"github.com/bajankristof/goweb"
 	"github.com/bajankristof/goweb/app"
@@ -62,7 +63,7 @@ func serve(ctx context.Context, cmd *cli.Command) error {
 		}
 	}()
 
-	router, err := newRouter(app.New(plat), cfg.Server)
+	router, err := newRouter(plat, cfg.Server)
 	if err != nil {
 		return err
 	}
@@ -101,7 +102,9 @@ func serve(ctx context.Context, cmd *cli.Command) error {
 	return g.Wait()
 }
 
-func newRouter(a *app.App, cfg config.ServerConfig) (http.Handler, error) {
+func newRouter(plat *platform.Platform, cfg config.ServerConfig) (http.Handler, error) {
+	a := app.New(plat)
+
 	cop := http.NewCrossOriginProtection()
 	for _, origin := range cfg.AllowedOrigins {
 		if err := cop.AddTrustedOrigin(origin); err != nil {
@@ -145,6 +148,17 @@ func newRouter(a *app.App, cfg config.ServerConfig) (http.Handler, error) {
 	r.Use(chimiddleware.RequestSize(cfg.MaxBodySize.Int64()))
 
 	r.Get("/healthz", func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusNoContent)
+	})
+	r.Get("/readyz", func(w http.ResponseWriter, r *http.Request) {
+		ctx, cancel := context.WithTimeout(r.Context(), 2*time.Second)
+		defer cancel()
+
+		if err := plat.DB.Ping(ctx); err != nil {
+			slog.ErrorContext(r.Context(), "readiness check failed", "err", err)
+			http.Error(w, http.StatusText(http.StatusServiceUnavailable), http.StatusServiceUnavailable)
+			return
+		}
 		w.WriteHeader(http.StatusNoContent)
 	})
 

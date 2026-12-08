@@ -43,6 +43,10 @@ func Connect(ctx context.Context, url *url.URL, opts ...ConnectOption) (*DB, err
 	return d, nil
 }
 
+func (d *DB) Ping(ctx context.Context) error {
+	return d.inner.Ping(ctx)
+}
+
 func (d *DB) Close() error {
 	d.inner.Close()
 	return nil

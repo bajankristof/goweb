@@ -11,7 +11,7 @@ env_files = [".env"]
   cmd = "go build -buildvcs=false -o ./tmp/goweb ./cmd/goweb"
   delay = 1000
   entrypoint = ["./tmp/goweb", "serve", "-c", "goweb.dev.toml"]
-  exclude_dir = ["bin", "tmp", "testdata", "frontend/node_modules", "frontend/src"]
+  exclude_dir = ["bin", "tmp", "testdata", "frontend/node_modules", "frontend/src", "frontend/public", "frontend/dist"]
   exclude_file = []
   exclude_regex = ["_test.go", "\\.db$", "\\.db-shm$", "\\.db-wal$"]
   exclude_unchanged = false
