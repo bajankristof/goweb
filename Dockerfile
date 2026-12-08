@@ -5,21 +5,17 @@
 # Frontend
 # ------------------------------------------------------------------------------
 
-FROM --platform=$BUILDPLATFORM node:24-trixie-slim AS frontend-base
-
-ENV COREPACK_HOME=/opt/corepack \
-    COREPACK_ENABLE_DOWNLOAD_PROMPT=0
+FROM --platform=$BUILDPLATFORM node:26-trixie-slim AS frontend-base
 
 WORKDIR /src/frontend
 COPY frontend/package.json ./
-RUN corepack enable \
- && corepack install
+RUN npm install -g --allow-scripts=pnpm "$(node -p 'require("./package.json").packageManager')"
 
 
 FROM frontend-base AS frontend-development
 
 RUN mkdir -p node_modules /pnpm/store \
- && chown -R node:node node_modules /pnpm/store "$COREPACK_HOME"
+ && chown -R node:node node_modules /pnpm/store
 
 USER node
 
@@ -39,7 +35,7 @@ RUN pnpm build
 # Backend
 # ------------------------------------------------------------------------------
 
-FROM golang:1.26-trixie AS development
+FROM golang:1.27-trixie AS development
 
 ENV GOCACHE=/go/cache \
     GOFLAGS=-buildvcs=false
@@ -52,7 +48,7 @@ WORKDIR /src
 CMD ["go", "tool", "air"]
 
 
-FROM --platform=$BUILDPLATFORM golang:1.26-trixie AS build
+FROM --platform=$BUILDPLATFORM golang:1.27-trixie AS build
 
 WORKDIR /src
 COPY . .

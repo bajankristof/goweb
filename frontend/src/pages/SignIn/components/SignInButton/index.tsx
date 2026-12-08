@@ -10,10 +10,10 @@ import {
   SiOkta,
 } from "react-icons/si";
 
+import IconDex from "../IconDex";
 import IconGoogle from "../IconGoogle";
 import IconPocketId from "../IconPocketId";
 import classes from "./index.module.scss";
-import IconDex from "../IconDex";
 
 export type SignInButtonProps = {
   provider: string;

@@ -2,4 +2,3 @@ frozenLockfile: true
 allowBuilds:
   "@parcel/watcher": true
 minimumReleaseAge: 2880
-confirmModulesPurge: false
