@@ -1,6 +1,6 @@
 package config
 
 type AuthConfig struct {
-	AccessTokenTTL  Duration `toml:"access_token_ttl" env:"-"`
-	RefreshTokenTTL Duration `toml:"refresh_token_ttl" env:"-"`
+	SessionIdleTimeout Duration `toml:"session_idle_timeout" env:"-"`
+	SessionMaxAge      Duration `toml:"session_max_age" env:"-"`
 }

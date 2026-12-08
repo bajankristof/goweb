@@ -3,7 +3,7 @@ package oidc
 import (
 	"context"
 	"fmt"
-	"strings"
+	"sync"
 
 	"github.com/coreos/go-oidc/v3/oidc"
 	"golang.org/x/oauth2"
@@ -14,9 +14,10 @@ type Provider struct {
 	clientID     string
 	clientSecret string
 	scopes       []string
-}
 
-type ProviderOption func(*Provider)
+	mu    sync.Mutex
+	inner *oidc.Provider
+}
 
 func NewProvider(
 	issuerURL,
@@ -24,7 +25,7 @@ func NewProvider(
 	clientSecret string,
 	opts ...ProviderOption,
 ) *Provider {
-	i := &Provider{
+	p := &Provider{
 		issuerURL:    issuerURL,
 		clientID:     clientID,
 		clientSecret: clientSecret,
@@ -32,33 +33,25 @@ func NewProvider(
 	}
 
 	for _, opt := range opts {
-		opt(i)
+		opt(p)
 	}
 
-	return i
+	return p
 }
 
 func (p *Provider) AuthCodeURL(
 	ctx context.Context,
-	callbackURL,
+	redirectURL,
 	state,
 	nonce,
 	codeVerifier string,
 ) (string, error) {
-	op, err := oidc.NewProvider(ctx, p.issuerURL)
+	dp, err := p.discover(ctx)
 	if err != nil {
-		return "", newSentinelError(ErrDiscovery, err)
+		return "", err
 	}
 
-	c := oauth2.Config{
-		ClientID:     p.clientID,
-		ClientSecret: p.clientSecret,
-		Endpoint:     op.Endpoint(),
-		Scopes:       p.scopes,
-		RedirectURL:  callbackURL,
-	}
-
-	return c.AuthCodeURL(
+	return p.config(dp, redirectURL).AuthCodeURL(
 		state,
 		oidc.Nonce(nonce),
 		oauth2.S256ChallengeOption(codeVerifier),
@@ -67,59 +60,74 @@ func (p *Provider) AuthCodeURL(
 
 func (p *Provider) Exchange(
 	ctx context.Context,
-	callbackURL,
+	redirectURL,
 	code,
 	nonce,
 	codeVerifier string,
-) (User, error) {
-	u := User{}
-	op, err := oidc.NewProvider(ctx, p.issuerURL)
+) (Identity, error) {
+	dp, err := p.discover(ctx)
 	if err != nil {
-		return u, newSentinelError(ErrDiscovery, err)
+		return Identity{}, err
 	}
 
-	c := oauth2.Config{
-		ClientID:     p.clientID,
-		ClientSecret: p.clientSecret,
-		Endpoint:     op.Endpoint(),
-		Scopes:       p.scopes,
-		RedirectURL:  callbackURL,
+	t, err := p.config(dp, redirectURL).Exchange(ctx, code, oauth2.VerifierOption(codeVerifier))
+	if err != nil {
+		return Identity{}, fmt.Errorf("%w: %w", ErrCodeExchange, err)
 	}
 
-	t, err := c.Exchange(ctx, code, oauth2.VerifierOption(codeVerifier))
-	if err != nil {
-		return u, newSentinelError(ErrExchange, err)
+	raw, ok := t.Extra("id_token").(string)
+	if !ok || raw == "" {
+		return Identity{}, fmt.Errorf("%w: token response has no id_token", ErrInvalidIDToken)
 	}
 
-	v := op.VerifierContext(ctx, &oidc.Config{ClientID: p.clientID})
-	id, err := v.Verify(ctx, t.Extra("id_token").(string))
+	id, err := dp.VerifierContext(ctx, &oidc.Config{ClientID: p.clientID}).Verify(ctx, raw)
 	if err != nil {
-		return u, newSentinelError(ErrInvalidToken, err)
+		return Identity{}, fmt.Errorf("%w: %w", ErrInvalidIDToken, err)
 	}
 
 	if id.Nonce != nonce {
-		return u, ErrNonceMismatch
+		return Identity{}, ErrNonceMismatch
 	}
 
-	err = id.Claims(&u)
-	if err != nil {
-		return u, newSentinelError(ErrInvalidClaims, err)
+	var identity Identity
+	if err := id.Claims(&identity); err != nil {
+		return Identity{}, fmt.Errorf("%w: %w", ErrInvalidClaims, err)
 	}
 
-	return u, nil
+	return identity, nil
 }
+
+func (p *Provider) discover(ctx context.Context) (*oidc.Provider, error) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+
+	if p.inner != nil {
+		return p.inner, nil
+	}
+
+	dp, err := oidc.NewProvider(context.WithoutCancel(ctx), p.issuerURL)
+	if err != nil {
+		return nil, fmt.Errorf("%w: %w", ErrDiscovery, err)
+	}
+
+	p.inner = dp
+	return dp, nil
+}
+
+func (p *Provider) config(dp *oidc.Provider, redirectURL string) *oauth2.Config {
+	return &oauth2.Config{
+		ClientID:     p.clientID,
+		ClientSecret: p.clientSecret,
+		Endpoint:     dp.Endpoint(),
+		Scopes:       p.scopes,
+		RedirectURL:  redirectURL,
+	}
+}
+
+type ProviderOption func(*Provider)
 
 func WithScopes(scopes ...string) ProviderOption {
 	return func(p *Provider) {
 		p.scopes = scopes
 	}
-}
-
-func newSentinelError(sentinel error, err error) error {
-	m := err.Error()
-	if m, ok := strings.CutPrefix(m, "oidc: "); ok {
-		return fmt.Errorf("%w: %s", sentinel, m)
-	}
-
-	return fmt.Errorf("%w: %s", sentinel, m)
 }

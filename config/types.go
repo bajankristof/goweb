@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/bajankristof/goweb/jwt"
+	"github.com/dustin/go-humanize"
 )
 
 type Duration time.Duration
@@ -21,6 +22,10 @@ func (d *Duration) UnmarshalText(text []byte) error {
 
 	*d = Duration(pd)
 	return nil
+}
+
+func (d Duration) Unwrap() time.Duration {
+	return time.Duration(d)
 }
 
 type PrivateKey ecdsa.PrivateKey
@@ -67,4 +72,20 @@ func (u *URL) UnmarshalText(text []byte) error {
 
 func (u *URL) Unwrap() *url.URL {
 	return (*url.URL)(u)
+}
+
+type ByteSize int64
+
+func (b *ByteSize) UnmarshalText(text []byte) error {
+	s, err := humanize.ParseBytes(string(text))
+	if err != nil {
+		return err
+	}
+
+	*b = ByteSize(s)
+	return nil
+}
+
+func (b ByteSize) Int64() int64 {
+	return int64(b)
 }

@@ -1,5 +1,11 @@
+[log]
+level = "debug"
+format = "color"
+
+[server]
+trusted_proxies = ["172.16.0.0/12"]
+
 [database]
-# url = "sqlite://./goweb.db"
 url = "postgresql://postgres:postgres@db:5432/goweb?sslmode=disable"
 
 [jwt]
