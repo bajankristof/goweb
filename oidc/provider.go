@@ -4,6 +4,8 @@ import (
 	"context"
 	"fmt"
 	"net/http"
+	"path"
+	"strings"
 	"sync"
 	"time"
 
@@ -14,11 +16,12 @@ import (
 const defaultTimeout = 10 * time.Second
 
 type Provider struct {
-	issuerURL    string
-	clientID     string
-	clientSecret string
-	scopes       []string
-	client       *http.Client
+	issuerURL     string
+	clientID      string
+	clientSecret  string
+	scopes        []string
+	client        *http.Client
+	allowedEmails []string
 
 	mu    sync.Mutex
 	inner *oidc.Provider
@@ -100,7 +103,29 @@ func (p *Provider) Exchange(
 		return Identity{}, fmt.Errorf("%w: %w", ErrInvalidClaims, err)
 	}
 
+	if !identity.EmailVerified {
+		return Identity{}, ErrEmailNotVerified
+	}
+	if !p.allows(identity.Email) {
+		return Identity{}, ErrEmailNotAllowed
+	}
+
 	return identity, nil
+}
+
+func (p *Provider) allows(email string) bool {
+	if len(p.allowedEmails) == 0 {
+		return true
+	}
+
+	email = strings.ToLower(email)
+	for _, pattern := range p.allowedEmails {
+		if ok, _ := path.Match(pattern, email); ok || pattern == "*" {
+			return true
+		}
+	}
+
+	return false
 }
 
 func (p *Provider) discover(ctx context.Context) (*oidc.Provider, error) {
@@ -139,6 +164,12 @@ type ProviderOption func(*Provider)
 func WithScopes(scopes ...string) ProviderOption {
 	return func(p *Provider) {
 		p.scopes = scopes
+	}
+}
+
+func WithAllowedEmails(patterns ...string) ProviderOption {
+	return func(p *Provider) {
+		p.allowedEmails = patterns
 	}
 }
 

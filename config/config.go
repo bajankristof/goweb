@@ -7,6 +7,8 @@ import (
 	"log/slog"
 	"net/netip"
 	"os"
+	"path"
+	"strings"
 	"time"
 
 	"github.com/BurntSushi/toml"
@@ -88,6 +90,9 @@ func (c *Config) Load(ctx context.Context, paths ...string) error {
 		if idpc.Timeout == 0 {
 			idpc.Timeout = Duration(10 * time.Second)
 		}
+		for i, pattern := range idpc.AllowedEmails {
+			idpc.AllowedEmails[i] = strings.ToLower(pattern)
+		}
 		c.OIDC[name] = idpc
 	}
 
@@ -99,6 +104,14 @@ func (c *Config) Validate() error {
 
 	if u := c.Server.PublicURL; u.Host == "" || (u.Scheme != "http" && u.Scheme != "https") {
 		errs = append(errs, errors.New("server.public_url must be an absolute http or https url"))
+	}
+
+	for name, idpc := range c.OIDC {
+		for _, pattern := range idpc.AllowedEmails {
+			if _, err := path.Match(pattern, ""); err != nil || (pattern != "*" && !strings.Contains(pattern, "@")) {
+				errs = append(errs, fmt.Errorf("oidc.%s.allowed_emails: invalid pattern %q", name, pattern))
+			}
+		}
 	}
 
 	return errors.Join(errs...)

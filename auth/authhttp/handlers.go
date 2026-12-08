@@ -51,8 +51,13 @@ func CallbackHandler(oidcFlow *oidc.Flow, svc *auth.Service) http.HandlerFunc {
 		clearFlowCookies(w)
 
 		q := r.URL.Query()
-		if e := q.Get("error"); e != "" {
+		switch e := q.Get("error"); e {
+		case "":
+		case "access_denied":
 			failSignIn(w, r, fmt.Errorf("provider returned %q: %w", e, oidc.ErrAuthorizationDenied), returnTo)
+			return
+		default:
+			failSignIn(w, r, fmt.Errorf("provider returned %q", e), returnTo)
 			return
 		}
 
@@ -92,21 +97,26 @@ func SignOutHandler(svc *auth.Service) http.HandlerFunc {
 }
 
 func failSignIn(w http.ResponseWriter, r *http.Request, err error, returnTo string) {
-	code := goweb.ErrorCodeOf(err)
-	if code == goweb.ErrorCodeInternal {
-		slog.ErrorContext(r.Context(), "sign-in failed", "err", err)
-	} else {
-		slog.DebugContext(r.Context(), "sign-in rejected", "err", err, "error.code", code)
-	}
-
 	reason := "FAILED"
 	switch {
 	case errors.Is(err, oidc.ErrAuthorizationExpired):
 		reason = "EXPIRED"
 	case errors.Is(err, oidc.ErrAuthorizationDenied):
 		reason = "DENIED"
-	case errors.Is(err, auth.ErrUserDeleted):
+	case errors.Is(err, auth.ErrUserDeleted),
+		errors.Is(err, oidc.ErrEmailNotVerified),
+		errors.Is(err, oidc.ErrEmailNotAllowed):
 		reason = "NOT_ALLOWED"
+	}
+
+	code := goweb.ErrorCodeOf(err)
+	switch {
+	case reason == "NOT_ALLOWED":
+		slog.WarnContext(r.Context(), "sign-in not allowed", "err", err)
+	case code == goweb.ErrorCodeInternal:
+		slog.ErrorContext(r.Context(), "sign-in failed", "err", err)
+	default:
+		slog.DebugContext(r.Context(), "sign-in rejected", "err", err, "error.code", code)
 	}
 
 	q := url.Values{"error": {reason}}
