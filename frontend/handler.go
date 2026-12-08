@@ -51,7 +51,7 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	name = strings.TrimSuffix(name, "/")
 	if name == "index.html" {
 		http.Redirect(w, r, "/", http.StatusFound)
-	} else if _, err := fs.Stat(h.fs, name); err == nil && !strings.HasPrefix(path.Base(name), ".") {
+	} else if info, err := fs.Stat(h.fs, name); err == nil && !info.IsDir() && !strings.HasPrefix(path.Base(name), ".") {
 		h.next.ServeHTTP(w, r)
 	} else {
 		h.Index(w, r)
