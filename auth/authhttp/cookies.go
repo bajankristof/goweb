@@ -4,89 +4,67 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/bajankristof/goweb/httpapi/cookieutil"
 	"github.com/bajankristof/goweb/httpapi/urlutil"
 	"github.com/bajankristof/goweb/session"
-	"github.com/bajankristof/trustedproxy"
 )
 
 const (
-	cookieFlow          = "auth_flow"
-	cookieReturnTo      = "auth_return_to"
-	cookieSessionSecure = "__Host-auth_session"
-	cookieSession       = "auth_session"
-	cookieMaxLifetime   = 400 * 24 * time.Hour
+	cookieFlow        = "auth_flow"
+	cookieReturnTo    = "auth_return_to"
+	cookieSession     = "auth_session"
+	cookieMaxLifetime = 400 * 24 * time.Hour
 )
 
 func readSessionCookie(r *http.Request) string {
-	c, err := r.Cookie(sessionCookieName(r))
-	if err != nil {
-		return ""
-	}
-	return c.Value
+	return cookieutil.Read(r, cookieSession, "/")
 }
 
-func setSessionCookie(w http.ResponseWriter, r *http.Request, token string, sess session.Session) {
+func setSessionCookie(w http.ResponseWriter, token string, sess session.Session) {
 	expires := time.Now().Add(cookieMaxLifetime)
 	if sess.ExpiresAt.Valid {
 		expires = sess.ExpiresAt.Time
 	}
 
-	http.SetCookie(w, &http.Cookie{
-		Name:     sessionCookieName(r),
+	cookieutil.Set(w, &http.Cookie{
+		Name:     cookieSession,
 		Value:    token,
 		Path:     "/",
-		Secure:   trustedproxy.IsSecure(r),
 		HttpOnly: true,
 		SameSite: http.SameSiteStrictMode,
 		Expires:  expires,
 	})
 }
 
-func clearSessionCookie(w http.ResponseWriter, r *http.Request) {
-	http.SetCookie(w, &http.Cookie{
-		Name:     sessionCookieName(r),
-		Value:    "",
-		Path:     "/",
-		Secure:   trustedproxy.IsSecure(r),
-		HttpOnly: true,
-		SameSite: http.SameSiteStrictMode,
-		MaxAge:   -1,
-	})
+func clearSessionCookie(w http.ResponseWriter) {
+	cookieutil.Clear(w, cookieSession, "/")
 }
 
-func sessionCookieName(r *http.Request) string {
-	if trustedproxy.IsSecure(r) {
-		return cookieSessionSecure
-	}
-	return cookieSession
+func readFlowCookie(r *http.Request) string {
+	return cookieutil.Read(r, cookieFlow, PathCallback)
 }
 
 func readReturnToCookie(r *http.Request) string {
-	c, err := r.Cookie(cookieReturnTo)
-	if err != nil {
-		return pathDefault
-	}
-	return urlutil.SafePath(c.Value, pathDefault)
+	return urlutil.SafePath(cookieutil.Read(r, cookieReturnTo, PathCallback), pathDefault)
 }
 
-func setFlowCookies(w http.ResponseWriter, r *http.Request, flowToken, returnTo string, ttl time.Duration) {
-	setCallbackCookie(w, r, cookieFlow, flowToken, int(ttl.Seconds()))
-	setCallbackCookie(w, r, cookieReturnTo, returnTo, int(ttl.Seconds()))
+func setFlowCookies(w http.ResponseWriter, flowToken, returnTo string, ttl time.Duration) {
+	setCallbackCookie(w, cookieFlow, flowToken, ttl)
+	setCallbackCookie(w, cookieReturnTo, returnTo, ttl)
 }
 
-func clearFlowCookies(w http.ResponseWriter, r *http.Request) {
-	setCallbackCookie(w, r, cookieFlow, "", -1)
-	setCallbackCookie(w, r, cookieReturnTo, "", -1)
+func clearFlowCookies(w http.ResponseWriter) {
+	cookieutil.Clear(w, cookieFlow, PathCallback)
+	cookieutil.Clear(w, cookieReturnTo, PathCallback)
 }
 
-func setCallbackCookie(w http.ResponseWriter, r *http.Request, name, value string, maxAge int) {
-	http.SetCookie(w, &http.Cookie{
+func setCallbackCookie(w http.ResponseWriter, name, value string, ttl time.Duration) {
+	cookieutil.Set(w, &http.Cookie{
 		Name:     name,
 		Value:    value,
 		Path:     PathCallback,
-		Secure:   trustedproxy.IsSecure(r),
 		HttpOnly: true,
 		SameSite: http.SameSiteLaxMode,
-		MaxAge:   maxAge,
+		MaxAge:   int(ttl.Seconds()),
 	})
 }

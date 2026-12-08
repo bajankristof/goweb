@@ -17,7 +17,8 @@ export function signInLoader(queryClient: QueryClient) {
 
 const ERROR_MESSAGES: Record<string, string> = {
   EXPIRED: "Your sign-in timed out, please try again.",
-  DENIED: "Sign-in was cancelled.",
+  DENIED: "Sign-in was cancelled or refused by your identity provider.",
+  NOT_ALLOWED: "This account isn't allowed to sign in.",
   FAILED: "Sign-in failed.",
 };
 

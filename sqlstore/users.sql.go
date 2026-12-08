@@ -122,8 +122,7 @@ UPDATE users
 SET
   email = $1,
   display_name = $2,
-  updated_at = CURRENT_TIMESTAMP,
-  deleted_at = NULL
+  updated_at = CURRENT_TIMESTAMP
 WHERE id = $3
 RETURNING id, email, display_name, created_at, updated_at, deleted_at
 `
