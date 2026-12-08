@@ -30,13 +30,7 @@ export class NetworkError extends Error {
   }
 }
 
-export type RequestOptions = RequestInit & {
-  retryOnUnauthorized?: boolean;
-};
-
-let refresh: Promise<void> | null = null;
-
-async function neofetch(
+export async function request(
   input: RequestInfo | URL,
   init?: RequestInit,
 ): Promise<Response> {
@@ -55,36 +49,14 @@ async function neofetch(
   return res;
 }
 
-export async function request(
-  path: string,
-  { retryOnUnauthorized = true, ...init }: RequestOptions = {},
-): Promise<Response> {
-  try {
-    return await neofetch(path, init);
-  } catch (error) {
-    if (
-      !(error instanceof APIError) ||
-      error.status !== 401 ||
-      !retryOnUnauthorized
-    ) {
-      throw error;
-    }
-  }
-
-  if (!refresh) {
-    refresh = neofetch("/auth/refresh", { method: "POST" })
-      .then(() => {})
-      .finally(() => (refresh = null));
-  }
-
-  await refresh;
-
-  return neofetch(path, init);
-}
+export type JSendResponse<T> = {
+  status: "success";
+  data: T;
+};
 
 export async function requestJSON<T>(
   path: string,
-  init: RequestOptions = {},
+  init: RequestInit = {},
 ): Promise<T> {
   const headers = new Headers(init?.headers);
   if (!headers.has("Accept")) {
@@ -100,5 +72,5 @@ export async function requestJSON<T>(
     return undefined as T;
   }
 
-  return (await res.json()) as T;
+  return ((await res.json()) as JSendResponse<T>).data;
 }

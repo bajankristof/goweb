@@ -6,19 +6,18 @@ import (
 	"log/slog"
 	"os"
 	"os/signal"
-
-	"github.com/bajankristof/goweb/cli"
+	"syscall"
 )
 
 func main() {
 	var err error
 
-	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt)
+	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer cancel()
 
 	errs := make(chan error, 1)
 	go func() {
-		errs <- cli.New().Run(ctx, os.Args)
+		errs <- cmd.Run(ctx, os.Args)
 	}()
 
 	select {

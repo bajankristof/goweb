@@ -4,40 +4,50 @@ import (
 	"context"
 	"time"
 
+	"github.com/bajankristof/goweb"
 	"github.com/google/uuid"
 	"github.com/guregu/null/v6"
 )
 
+var (
+	ErrNotFound = goweb.Errorf(goweb.ErrorCodeNotFound, "session not found")
+)
+
 type Session struct {
-	ID               uuid.UUID `json:"id"`
-	UserID           uuid.UUID `json:"-"`
-	RefreshTokenHash string    `json:"-"`
-	UserAgent        string    `json:"userAgent"`
-	ExpiresAt        time.Time `json:"expiresAt"`
-	CreatedAt        time.Time `json:"createdAt"`
-	RefreshedAt      time.Time `json:"refreshedAt"`
-	RevokedAt        null.Time `json:"-"`
+	ID         uuid.UUID
+	UserID     uuid.UUID
+	TokenHash  string
+	UserAgent  string
+	ExpiresAt  null.Time
+	LastSeenAt time.Time
+	CreatedAt  time.Time
+	RevokedAt  null.Time
 }
 
-type CreateParams struct {
-	UserID           uuid.UUID
-	UserAgent        string
-	RefreshTokenHash string
-	ExpiresAt        time.Time
-}
-
-type RefreshParams struct {
-	ID               uuid.UUID
-	UserAgent        string
-	RefreshTokenHash string
-	ExpiresAt        time.Time
+func (s Session) IsActive(now time.Time, idleTimeout time.Duration) bool {
+	if s.RevokedAt.Valid {
+		return false
+	}
+	if s.ExpiresAt.Valid && !now.Before(s.ExpiresAt.Time) {
+		return false
+	}
+	if idleTimeout > 0 && !now.Before(s.LastSeenAt.Add(idleTimeout)) {
+		return false
+	}
+	return true
 }
 
 type Store interface {
 	Create(ctx context.Context, params CreateParams) (Session, error)
-	Get(ctx context.Context, id uuid.UUID) (Session, error)
-	GetByRefreshTokenHash(ctx context.Context, hash string) (Session, error)
+	GetByTokenHash(ctx context.Context, hash string) (Session, error)
 	List(ctx context.Context, userID uuid.UUID) ([]Session, error)
-	Refresh(ctx context.Context, params RefreshParams) (Session, error)
-	Revoke(ctx context.Context, id uuid.UUID) error
+	Touch(ctx context.Context, id uuid.UUID) error
+	Revoke(ctx context.Context, userID, id uuid.UUID) error
+}
+
+type CreateParams struct {
+	UserID    uuid.UUID
+	TokenHash string
+	UserAgent string
+	ExpiresAt null.Time
 }

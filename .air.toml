@@ -8,7 +8,7 @@ env_files = [".env"]
 [build]
   args_bin = []
   bin = "./tmp/goweb"
-  cmd = "go build -tags dev -buildvcs=false -o ./tmp/goweb ./cmd/goweb"
+  cmd = "go build -buildvcs=false -o ./tmp/goweb ./cmd/goweb"
   delay = 1000
   entrypoint = ["./tmp/goweb", "serve", "-c", "goweb.dev.toml"]
   exclude_dir = ["bin", "tmp", "testdata", "frontend/node_modules", "frontend/src"]

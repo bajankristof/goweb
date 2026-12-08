@@ -16,7 +16,7 @@ import classes from "./index.module.scss";
 import IconDex from "../IconDex";
 
 export type SignInButtonProps = {
-  idp: string;
+  provider: string;
   onSignIn: () => void;
 };
 
@@ -40,13 +40,16 @@ const CONFIG: Record<string, Config> = {
 
 const FALLBACK: Config = { name: "", Icon: FaFingerprint };
 
-export default function SignInButton({ idp, onSignIn }: SignInButtonProps) {
-  const { name, Icon } = CONFIG[idp] ?? { ...FALLBACK, name: idp };
+export default function SignInButton({
+  provider,
+  onSignIn,
+}: SignInButtonProps) {
+  const { name, Icon } = CONFIG[provider] ?? { ...FALLBACK, name: provider };
 
   return (
     <button
       type="button"
-      className={`${classes.SignInButton} ${classes[idp] ?? classes.any}`}
+      className={`${classes.SignInButton} ${classes[provider] ?? classes.any}`}
       onClick={onSignIn}
     >
       <Icon aria-hidden="true" />

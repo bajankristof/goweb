@@ -1,4 +1,5 @@
 import type { QueryClient } from "@tanstack/react-query";
+import { useSearchParams } from "react-router";
 
 import { rejectSignedIn } from "#hooks/guards";
 import useWellKnownInfo, { wellKnownInfoQuery } from "#hooks/useWellKnownInfo";
@@ -14,25 +15,49 @@ export function signInLoader(queryClient: QueryClient) {
   };
 }
 
-function renderButton(idp: string) {
+const ERROR_MESSAGES: Record<string, string> = {
+  EXPIRED: "Your sign-in timed out, please try again.",
+  DENIED: "Sign-in was cancelled.",
+  FAILED: "Sign-in failed.",
+};
+
+function signInURL(provider: string, returnTo: string | null) {
+  const path = `/auth/signin/${encodeURIComponent(provider)}`;
+  return returnTo
+    ? `${path}?${new URLSearchParams({ return_to: returnTo })}`
+    : path;
+}
+
+function renderButton(provider: string, returnTo: string | null) {
   const onSignIn = () => {
-    window.location.href = `/auth/signin/${encodeURIComponent(idp)}`;
+    window.location.href = signInURL(provider, returnTo);
   };
 
-  return <SignInButton key={idp} idp={idp} onSignIn={onSignIn} />;
+  return (
+    <SignInButton key={provider} provider={provider} onSignIn={onSignIn} />
+  );
 }
 
 export default function SignIn() {
   const { data: info } = useWellKnownInfo();
+  const [searchParams] = useSearchParams();
   if (!info) {
     return null;
   }
+
+  const error = searchParams.get("error");
+  const errorMessage = error
+    ? (ERROR_MESSAGES[error] ?? ERROR_MESSAGES.FAILED)
+    : null;
 
   return (
     <main className={`${classes.SignIn} container-fluid`}>
       <article>
         <h1>Goweb</h1>
-        {info.auth.providers.map(renderButton)}
+        {errorMessage && <p role="alert">{errorMessage}</p>}
+        {info.auth.providers.map((provider) =>
+          renderButton(provider, searchParams.get("return_to")),
+        )}
       </article>
     </main>
   );

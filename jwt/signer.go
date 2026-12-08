@@ -13,8 +13,6 @@ type Signer struct {
 	key    *ecdsa.PrivateKey
 }
 
-type SignerOption func(*Signer)
-
 func NewSigner(key *ecdsa.PrivateKey, opts ...SignerOption) (*Signer, error) {
 	var method jwt.SigningMethod
 	switch key.Curve {
@@ -50,6 +48,10 @@ func (s *Signer) Sign(claims Claims) (string, error) {
 }
 
 func (s *Signer) Verify(token string, claims Claims, opts ...VerifyOption) error {
+	opts = append([]VerifyOption{
+		jwt.WithValidMethods([]string{s.method.Alg()}),
+		jwt.WithExpirationRequired(),
+	}, opts...)
 	_, err := jwt.ParseWithClaims(token, claims, s.keyfunc, opts...)
 
 	return err
@@ -62,3 +64,5 @@ func (s *Signer) keyfunc(token *jwt.Token) (any, error) {
 
 	return s.key.Public(), nil
 }
+
+type SignerOption func(*Signer)
