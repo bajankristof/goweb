@@ -24,7 +24,8 @@ CMD ["air"]
 
 FROM base AS build
 
-RUN go build -o bin/goweb cmd/goweb
+ARG VERSION=0.0.0-dev
+RUN go build -ldflags "-X github.com/bajankristof/goweb.Version=${VERSION}" -o bin/goweb ./cmd/goweb
 
 
 FROM debian:stable-slim

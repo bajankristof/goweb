@@ -16,11 +16,11 @@ func (r Registry) Add(name string, p *Provider) {
 }
 
 func (r Registry) Get(name string) (*Provider, error) {
-	i, ok := r[name]
+	p, ok := r[name]
 	if !ok {
-		return nil, ErrInvalidProvider
+		return nil, ErrProviderNotFound
 	}
-	return i, nil
+	return p, nil
 }
 
 func (r Registry) Remove(name string) {
@@ -28,5 +28,5 @@ func (r Registry) Remove(name string) {
 }
 
 func (r Registry) Names() []string {
-	return slices.Collect(maps.Keys(r))
+	return slices.Sorted(maps.Keys(r))
 }

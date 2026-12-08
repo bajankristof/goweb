@@ -1,16 +1,22 @@
 import type { QueryClient } from "@tanstack/react-query";
-import { redirect } from "react-router";
+import { type LoaderFunctionArgs, redirect } from "react-router";
 
 import { APIError } from "../api";
 import { currentUserQuery } from "./useCurrentUser";
 
 export function requireSignIn(queryClient: QueryClient) {
-  return async () => {
+  return async ({ request }: LoaderFunctionArgs) => {
     try {
       await queryClient.ensureQueryData(currentUserQuery);
     } catch (err) {
       if (err instanceof APIError && err.status === 401) {
-        throw redirect("/signin");
+        const url = new URL(request.url);
+        const returnTo = url.pathname + url.search;
+        throw redirect(
+          returnTo === "/"
+            ? "/signin"
+            : `/signin?${new URLSearchParams({ return_to: returnTo })}`,
+        );
       }
       throw err;
     }

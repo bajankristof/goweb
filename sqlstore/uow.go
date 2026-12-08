@@ -2,10 +2,6 @@ package sqlstore
 
 import "context"
 
-type Txr[Tx any] interface {
-	RunInTx(ctx context.Context, f func(Tx) error) error
-}
-
 type UnitOfWork[Tx any, S any] struct {
 	txr     Txr[Tx]
 	factory func(Tx) S
@@ -23,4 +19,8 @@ func (u *UnitOfWork[Tx, S]) Do(ctx context.Context, f func(S) error) error {
 		store := u.factory(tx)
 		return f(store)
 	})
+}
+
+type Txr[Tx any] interface {
+	RunInTx(ctx context.Context, f func(Tx) error) error
 }

@@ -1,5 +1,7 @@
+VERSION ?= 0.0.0-dev
+
 build: sqlc
-	go build -o ./bin/goweb ./cmd/goweb
+	go build -ldflags "-X github.com/bajankristof/goweb.Version=$(VERSION)" -o ./bin/goweb ./cmd/goweb
 
 fmt:
 	go fmt ./...
@@ -19,8 +21,7 @@ sqlc:
 	sqlc generate
 
 migration:
-	(cd sqlstore/postgresql/schema && goose create new sql)
-	(cd sqlstore/sqlite/schema && goose create new sql)
+	(cd sqlstore/schema && goose create new sql)
 
 # install: build
 # 	@sudo ln -s $(shell pwd)/bin/goweb /usr/local/bin/goweb

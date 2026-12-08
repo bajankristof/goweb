@@ -4,29 +4,40 @@ import (
 	"context"
 	"time"
 
+	"github.com/bajankristof/goweb"
 	"github.com/google/uuid"
 	"github.com/guregu/null/v6"
 )
 
+var (
+	ErrNotFound       = goweb.Errorf(goweb.ErrorCodeNotFound, "user not found")
+	ErrIdentityExists = goweb.Errorf(goweb.ErrorCodeConflict, "identity already exists")
+)
+
 type User struct {
-	ID          uuid.UUID   `json:"id"`
-	OpenID      string      `json:"-"`
-	IDP         string      `json:"-"`
-	Email       string      `json:"email"`
-	DisplayName null.String `json:"displayName"`
-	CreatedAt   time.Time   `json:"createdAt"`
-	UpdatedAt   time.Time   `json:"updatedAt"`
-	DeletedAt   null.Time   `json:"-"`
+	ID          uuid.UUID
+	Email       string
+	DisplayName null.String
+	CreatedAt   time.Time
+	UpdatedAt   time.Time
+	DeletedAt   null.Time
+}
+
+type Store interface {
+	Get(ctx context.Context, id uuid.UUID) (User, error)
+	GetByIdentity(ctx context.Context, issuer, subject string) (User, error)
+	Create(ctx context.Context, params CreateParams) (User, error)
+	Update(ctx context.Context, id uuid.UUID, params UpdateParams) (User, error)
 }
 
 type CreateParams struct {
-	OpenID      string
-	IDP         string
+	Issuer      string
+	Subject     string
 	Email       string
 	DisplayName null.String
 }
 
-type Store interface {
-	Create(ctx context.Context, params CreateParams) (User, error)
-	Get(ctx context.Context, id uuid.UUID) (User, error)
+type UpdateParams struct {
+	Email       string
+	DisplayName null.String
 }

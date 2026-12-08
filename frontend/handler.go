@@ -10,10 +10,10 @@ import (
 	"strings"
 )
 
+const noncePlaceholder = "NONCEPLACEHOLDER"
+
 //go:embed dist
 var FS embed.FS
-
-const noncePlaceholder = "NONCEPLACEHOLDER"
 
 type Handler struct {
 	fs         fs.FS
@@ -24,12 +24,12 @@ type Handler struct {
 func NewHandler() (http.Handler, error) {
 	sub, err := fs.Sub(FS, "dist")
 	if err != nil {
-		return nil, fmt.Errorf("frontend: filesystem error: %w", err)
+		return nil, fmt.Errorf("open dist: %w", err)
 	}
 
 	html, err := fs.ReadFile(sub, "index.html")
 	if err != nil {
-		return nil, fmt.Errorf("frontend: index.html read error: %w", err)
+		return nil, fmt.Errorf("read index.html: %w", err)
 	}
 
 	return &Handler{
@@ -76,6 +76,7 @@ func CSP(nonce string) string {
 		"manifest-src 'self'; " +
 		"worker-src 'self'; " +
 		"frame-src 'none'; " +
+		"frame-ancestors 'none'; " +
 		"object-src 'none'; " +
 		"base-uri 'self'; " +
 		"form-action 'self';"

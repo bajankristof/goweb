@@ -1,5 +1,6 @@
-export { APIError, NetworkError, type RequestOptions } from "./client";
+export { APIError, type JSendResponse, NetworkError } from "./client";
 export * from "./endpoints/auth";
+export * from "./endpoints/sessions";
 export * from "./endpoints/users";
 export * from "./endpoints/wellKnown";
-export type { User, WellKnownInfo } from "./types";
+export type { Session, User, WellKnownInfo } from "./types";
