@@ -28,6 +28,7 @@ var cmd = &cli.Command{
 	Commands: []*cli.Command{
 		cmdServe,
 		cmdDB,
+		cmdHealthcheck,
 	},
 }
 

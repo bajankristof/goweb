@@ -1,49 +1,19 @@
-# VCS files
-.git
-.gitignore
-.gitattributes
+*
 
-# Binaries for programs and plugins
-*.exe
-*.exe~
-*.dll
-*.so
-*.dylib
-bin/
-tmp/
+!go.mod
+!go.sum
+!**/*.go
+!**/*.sql
+!goweb.oci.toml
 
-# Test binary, built with `go test -c`
-*.test
+!frontend/package.json
+!frontend/pnpm-lock.yaml
+!frontend/pnpm-workspace.yaml
+!frontend/index.html
+!frontend/tsconfig*.json
+!frontend/vite.config.ts
+!frontend/public
+!frontend/src
 
-# Code coverage profiles and other test artifacts
-*.out
-coverage.*
-*.coverprofile
-profile.cov
-
-# Go workspace files
-go.work
-go.work.sum
-
-# env files
-.env
-.env.*
-
-# Frontend
-node_modules
-.pnpm-store
-.npm
-*.tsbuildinfo
-*.log
-coverage
-.lcov
-.node_repl_history
-.vite/
-
-# Editor/IDE
-.idea/
-.vscode/
-
-# OS files
-.DS_Store
-Thumbs.db
+frontend/dist
+**/node_modules

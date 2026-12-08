@@ -1,0 +1,5 @@
+[log]
+format = "json"
+
+[database]
+auto_migrate = false

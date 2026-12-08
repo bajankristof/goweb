@@ -1,33 +1,33 @@
-[log]
-level = "info"
-format = "text"
-
-[server]
-host = ""
-port = 8080
-public_url = "https://example.com"
-read_timeout = "15s"
-write_timeout = "15s"
-idle_timeout = "60s"
-shutdown_timeout = "15s"
-max_body_size = "1MiB"
-allowed_origins = ["https://example.com"]
-trusted_proxies = ["127.0.0.1/32", "::1/128", "172.20.0.0/16"]
-
 [database]
-url = "postgresql://user:password@localhost:5432/goweb"
-auto_migrate = true
-migration_attempts = 3
-migration_retry_delay = "5s"
-
-[auth]
-session_idle_timeout = "720h"
-session_max_age = "2160h"
+url = ""
+# auto_migrate = true
+# migration_attempts = 3
+# migration_retry_delay = "5s"
 
 [jwt]
-signing_key = "/path/to/key.pem"
+signing_key = ""
 
 [oidc.google]
 issuer_url = "https://accounts.google.com"
-client_id = "YOUR_GOOGLE_CLIENT_ID"
-client_secret = "YOUR_GOOGLE_CLIENT_SECRET"
+client_id = ""
+client_secret = ""
+
+# [log]
+# level = "info"    # debug | info | warn | error
+# format = "text"   # text | color | json
+
+# [server]
+# host = ""
+# port = 8080
+# public_url = ""
+# read_timeout = "15s"
+# write_timeout = "15s"
+# idle_timeout = "60s"
+# shutdown_timeout = "15s"
+# max_body_size = "1MiB"
+# allowed_origins = []
+# trusted_proxies = ["127.0.0.1/32", "::1/128"]
+
+# [auth]
+# session_idle_timeout = "720h"
+# session_max_age = "2160h"

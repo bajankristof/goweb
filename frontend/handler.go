@@ -4,15 +4,18 @@ import (
 	"bytes"
 	"crypto/rand"
 	"embed"
+	"errors"
 	"fmt"
 	"io/fs"
+	"log/slog"
 	"net/http"
+	"path"
 	"strings"
 )
 
 const noncePlaceholder = "NONCEPLACEHOLDER"
 
-//go:embed dist
+//go:embed all:dist
 var FS embed.FS
 
 type Handler struct {
@@ -28,6 +31,10 @@ func NewHandler() (http.Handler, error) {
 	}
 
 	html, err := fs.ReadFile(sub, "index.html")
+	if errors.Is(err, fs.ErrNotExist) {
+		slog.Warn("frontend not built, serving 503 for frontend routes")
+		return http.HandlerFunc(notBuilt), nil
+	}
 	if err != nil {
 		return nil, fmt.Errorf("read index.html: %w", err)
 	}
@@ -44,7 +51,7 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	name = strings.TrimSuffix(name, "/")
 	if name == "index.html" {
 		http.Redirect(w, r, "/", http.StatusFound)
-	} else if _, err := fs.Stat(h.fs, name); err == nil {
+	} else if _, err := fs.Stat(h.fs, name); err == nil && !strings.HasPrefix(path.Base(name), ".") {
 		h.next.ServeHTTP(w, r)
 	} else {
 		h.Index(w, r)
@@ -65,6 +72,10 @@ func (h *Handler) Index(w http.ResponseWriter, r *http.Request) {
 
 		w.Write(chunk)
 	}
+}
+
+func notBuilt(w http.ResponseWriter, _ *http.Request) {
+	http.Error(w, http.StatusText(http.StatusServiceUnavailable), http.StatusServiceUnavailable)
 }
 
 func CSP(nonce string) string {

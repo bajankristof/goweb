@@ -1,55 +1,56 @@
 volumes:
   db_data:
-  backend_data:
+  go_mod_cache:
+  go_build_cache:
   frontend_node_modules:
+  pnpm_store:
 
 services:
-  traefik:
-    image: traefik:v3
-    command:
-      - "--api.insecure=true"
-      - "--providers.docker=true"
-      - "--providers.docker.exposedbydefault=false"
-      - "--entrypoints.web.address=:80"
+  caddy:
+    image: caddy:2.11.9-alpine
     ports:
-      - "80:80"
-      - "8080:8080"
+      - "127.0.0.1:80:80"
     volumes:
-      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+    depends_on:
+      - backend
+      - frontend
+      - dex
 
   backend:
     build:
       context: .
-      dockerfile: Dockerfile
       target: development
-    labels:
-      traefik.enable: "true"
-      traefik.http.routers.app.rule: "!Host(`id.goweb.localhost`)"
-      traefik.http.services.app.loadbalancer.server.port: "8080"
+    user: "${UID:-1000}:${GID:-1000}"
     volumes:
-      - ./:/app
-      - backend_data:/app/tmp
+      - ./:/src
+      - go_mod_cache:/go/pkg/mod
+      - go_build_cache:/go/cache
+    healthcheck:
+      test: ["CMD", "./tmp/goweb", "-c", "goweb.dev.toml", "healthcheck"]
+      start_period: 120s
+      start_interval: 2s
+      interval: 30s
+      timeout: 5s
+      retries: 3
     depends_on:
-      - db
+      db:
+        condition: service_healthy
 
   frontend:
     build:
-      context: frontend
-      dockerfile: Dockerfile
-    command: ["pnpm", "build:watch"]
+      context: .
+      target: frontend-development
     environment:
       FORCE_COLOR: "true"
     volumes:
-      - ./frontend:/app
-      - frontend_node_modules:/app/node_modules
+      - ./frontend:/src/frontend
+      - frontend_node_modules:/src/frontend/node_modules
+      - pnpm_store:/pnpm/store
 
   dex:
-    image: dexidp/dex
+    image: dexidp/dex:v2.46.1
     command: ["dex", "serve", "/etc/dex/config.yaml"]
-    labels:
-      traefik.enable: "true"
-      traefik.http.routers.dex.rule: "Host(`id.goweb.localhost`)"
-      traefik.http.services.dex.loadbalancer.server.port: "80"
     volumes:
       - ./dex.yaml:/etc/dex/config.yaml:ro
     networks:
@@ -58,13 +59,15 @@ services:
           - id.goweb.localhost
 
   db:
-    image: postgres:18-alpine
+    image: postgres:18.7-alpine
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres
       POSTGRES_DB: goweb
     healthcheck:
       test: ["CMD", "pg_isready", "-U", "postgres"]
+      start_interval: 1s
+      start_period: 10s
       interval: 10s
       timeout: 5s
       retries: 5

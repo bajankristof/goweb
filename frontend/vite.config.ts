@@ -1,13 +1,51 @@
+import { writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 import react from "@vitejs/plugin-react";
-import { defineConfig } from "vite";
+import { defineConfig, type Plugin } from "vite";
+
+const keepDist = (): Plugin => ({
+  name: "keep-dist",
+  apply: "build",
+  closeBundle() {
+    writeFileSync(new URL("./dist/.gitkeep", import.meta.url), "");
+  },
+});
+
+const nonce = "NONCEPLACEHOLDER";
+
+const devCSP = [
+  "default-src 'self'",
+  `script-src 'self' 'nonce-${nonce}'`,
+  `style-src 'self' 'nonce-${nonce}'`,
+  "img-src 'self' data:",
+  "connect-src 'self' ws:",
+  "manifest-src 'self'",
+  "worker-src 'self'",
+  "frame-src 'none'",
+  "frame-ancestors 'none'",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+].join("; ");
 
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), keepDist()],
   html: {
-    cspNonce: "NONCEPLACEHOLDER",
+    cspNonce: nonce,
+  },
+  server: {
+    host: true,
+    port: 5173,
+    strictPort: true,
+    allowedHosts: ["goweb.localhost"],
+    hmr: {
+      clientPort: 80,
+    },
+    headers: {
+      "Content-Security-Policy": devCSP,
+    },
   },
   css: {
     preprocessorOptions: {
