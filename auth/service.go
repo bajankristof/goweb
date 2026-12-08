@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"strings"
 	"time"
 
 	"github.com/bajankristof/goweb/principal"
@@ -16,7 +17,10 @@ import (
 	"github.com/guregu/null/v6"
 )
 
-const touchInterval = time.Minute
+const (
+	touchInterval      = time.Minute
+	maxUserAgentLength = 512
+)
 
 type Service struct {
 	stores Stores
@@ -84,7 +88,7 @@ func (s *Service) SignIn(ctx context.Context, params SignInParams) (user.User, s
 		sess, err = stores.Sessions.Create(ctx, session.CreateParams{
 			UserID:    u.ID,
 			TokenHash: hashToken(token),
-			UserAgent: params.UserAgent,
+			UserAgent: truncateUserAgent(params.UserAgent),
 			ExpiresAt: expiresAt,
 		})
 		if err != nil {
@@ -168,6 +172,13 @@ type SignInParams struct {
 	Email       string
 	DisplayName null.String
 	UserAgent   string
+}
+
+func truncateUserAgent(ua string) string {
+	if len(ua) > maxUserAgentLength {
+		ua = ua[:maxUserAgentLength]
+	}
+	return strings.ToValidUTF8(ua, "")
 }
 
 func hashToken(token string) string {

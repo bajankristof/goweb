@@ -20,11 +20,11 @@ type Provider struct {
 	clientID      string
 	clientSecret  string
 	scopes        []string
-	client        *http.Client
 	allowedEmails []string
 
-	mu    sync.Mutex
-	inner *oidc.Provider
+	client *http.Client
+	mu     sync.Mutex
+	inner  *oidc.Provider
 }
 
 func NewProvider(
@@ -79,7 +79,7 @@ func (p *Provider) Exchange(
 		return Identity{}, err
 	}
 
-	t, err := p.config(dp, redirectURL).Exchange(p.clientContext(ctx), code, oauth2.VerifierOption(codeVerifier))
+	t, err := p.config(dp, redirectURL).Exchange(oidc.ClientContext(ctx, p.client), code, oauth2.VerifierOption(codeVerifier))
 	if err != nil {
 		return Identity{}, fmt.Errorf("%w: %w", ErrCodeExchange, err)
 	}
@@ -136,17 +136,13 @@ func (p *Provider) discover(ctx context.Context) (*oidc.Provider, error) {
 		return p.inner, nil
 	}
 
-	dp, err := oidc.NewProvider(p.clientContext(context.WithoutCancel(ctx)), p.issuerURL)
+	dp, err := oidc.NewProvider(oidc.ClientContext(context.WithoutCancel(ctx), p.client), p.issuerURL)
 	if err != nil {
 		return nil, fmt.Errorf("%w: %w", ErrDiscovery, err)
 	}
 
 	p.inner = dp
 	return dp, nil
-}
-
-func (p *Provider) clientContext(ctx context.Context) context.Context {
-	return oidc.ClientContext(ctx, p.client)
 }
 
 func (p *Provider) config(dp *oidc.Provider, redirectURL string) *oauth2.Config {

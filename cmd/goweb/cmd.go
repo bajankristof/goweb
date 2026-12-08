@@ -6,6 +6,7 @@ import (
 
 	"github.com/bajankristof/goweb"
 	"github.com/bajankristof/goweb/config"
+	"github.com/bajankristof/goweb/httpapi/cookieutil"
 	"github.com/urfave/cli/v3"
 )
 
@@ -37,11 +38,9 @@ func loadConfig(ctx context.Context, cmd *cli.Command) (*config.Config, error) {
 	if err != nil {
 		return nil, err
 	}
-	if err := cfg.Validate(); err != nil {
-		return nil, err
-	}
 
 	slog.SetDefault(slog.New(cfg.Log.Handler()))
+	cookieutil.SetDefaultPolicy(cookieutil.Policy{Secure: cfg.Server.IsSecure()})
 
 	return cfg, nil
 }

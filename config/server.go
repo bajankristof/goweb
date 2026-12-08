@@ -23,6 +23,6 @@ func (c ServerConfig) Addr() string {
 	return net.JoinHostPort(c.Host, strconv.Itoa(c.Port))
 }
 
-func (c ServerConfig) Secure() bool {
+func (c ServerConfig) IsSecure() bool {
 	return c.PublicURL.Scheme == "https"
 }

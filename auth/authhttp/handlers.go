@@ -6,7 +6,6 @@ import (
 	"log/slog"
 	"net/http"
 	"net/url"
-	"strings"
 
 	"github.com/bajankristof/goweb"
 	"github.com/bajankristof/goweb/auth"
@@ -19,10 +18,7 @@ import (
 	"github.com/guregu/null/v6"
 )
 
-const (
-	queryReturnTo      = "return_to"
-	maxUserAgentLength = 512
-)
+const queryReturnTo = "return_to"
 
 func Authenticate(svc auth.Authenticator) func(http.Handler) http.Handler {
 	return middleware.Authenticate(readSessionCookie, svc)
@@ -82,7 +78,7 @@ func CallbackHandler(oidcFlow *oidc.Flow, svc *auth.Service) http.HandlerFunc {
 			Subject:     identity.Subject,
 			Email:       identity.Email,
 			DisplayName: null.NewString(identity.DisplayName, identity.DisplayName != ""),
-			UserAgent:   truncateUserAgent(r.UserAgent()),
+			UserAgent:   r.UserAgent(),
 		})
 		if err != nil {
 			failSignIn(w, r, err, returnTo)
@@ -104,13 +100,6 @@ func SignOutHandler(svc *auth.Service) http.HandlerFunc {
 		clearSessionCookie(w)
 		w.WriteHeader(http.StatusNoContent)
 	}
-}
-
-func truncateUserAgent(ua string) string {
-	if len(ua) > maxUserAgentLength {
-		ua = ua[:maxUserAgentLength]
-	}
-	return strings.ToValidUTF8(ua, "")
 }
 
 func failSignIn(w http.ResponseWriter, r *http.Request, err error, returnTo string) {

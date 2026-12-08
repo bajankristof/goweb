@@ -1,4 +1,4 @@
-package middleware
+package httplog
 
 import (
 	"context"
@@ -8,37 +8,37 @@ import (
 	"net/url"
 	"strings"
 
-	"github.com/go-chi/httplog/v3"
+	chihttplog "github.com/go-chi/httplog/v3"
 )
 
 const redacted = "REDACTED"
 
-var redactedKeys = []string{
-	httplog.SchemaOTEL.RequestURL,
-	httplog.SchemaOTEL.RequestReferer,
+var redactedAttrs = []string{
+	chihttplog.SchemaOTEL.RequestURL,
+	chihttplog.SchemaOTEL.RequestReferer,
 }
 
 func RequestLogger(logger *slog.Logger) func(http.Handler) http.Handler {
-	return httplog.RequestLogger(slog.New(redactHandler{logger.Handler()}), &httplog.Options{
+	return chihttplog.RequestLogger(slog.New(redactor{logger.Handler()}), &chihttplog.Options{
 		Level:  slog.LevelInfo,
-		Schema: httplog.SchemaOTEL,
+		Schema: chihttplog.SchemaOTEL,
 		Skip: func(req *http.Request, _ int) bool {
 			return errors.Is(req.Context().Err(), context.Canceled)
 		},
 	})
 }
 
-type redactHandler struct {
+type redactor struct {
 	slog.Handler
 }
 
-func (h redactHandler) Handle(ctx context.Context, r slog.Record) error {
+func (h redactor) Handle(ctx context.Context, r slog.Record) error {
 	method, rest, _ := strings.Cut(r.Message, " ")
 	target, rest, _ := strings.Cut(rest, " ")
 	nr := slog.NewRecord(r.Time, r.Level, method+" "+redactQuery(target)+" "+rest, r.PC)
 
 	r.Attrs(func(a slog.Attr) bool {
-		for _, key := range redactedKeys {
+		for _, key := range redactedAttrs {
 			if a.Key == key {
 				a.Value = slog.StringValue(redactQuery(a.Value.String()))
 			}
@@ -50,12 +50,12 @@ func (h redactHandler) Handle(ctx context.Context, r slog.Record) error {
 	return h.Handler.Handle(ctx, nr)
 }
 
-func (h redactHandler) WithAttrs(attrs []slog.Attr) slog.Handler {
-	return redactHandler{h.Handler.WithAttrs(attrs)}
+func (h redactor) WithAttrs(attrs []slog.Attr) slog.Handler {
+	return redactor{h.Handler.WithAttrs(attrs)}
 }
 
-func (h redactHandler) WithGroup(name string) slog.Handler {
-	return redactHandler{h.Handler.WithGroup(name)}
+func (h redactor) WithGroup(name string) slog.Handler {
+	return redactor{h.Handler.WithGroup(name)}
 }
 
 func redactQuery(raw string) string {

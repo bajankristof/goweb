@@ -77,37 +77,37 @@ func (c *Config) Load(ctx context.Context, paths ...string) error {
 		return fmt.Errorf("parse config env: %w", err)
 	}
 
-	idpc := OIDCConfig{}
-	if err := env.Parse(&idpc); err != nil {
+	pc := OIDCConfig{}
+	if err := env.Parse(&pc); err != nil {
 		return fmt.Errorf("parse oidc config env: %w", err)
 	}
 
-	if idpc.IssuerURL.String() != "" {
-		c.OIDC["default"] = idpc
+	if pc.IssuerURL.String() != "" {
+		c.OIDC["default"] = pc
 	}
 
-	for name, idpc := range c.OIDC {
-		if idpc.Timeout == 0 {
-			idpc.Timeout = Duration(10 * time.Second)
+	for name, pc := range c.OIDC {
+		if pc.Timeout == 0 {
+			pc.Timeout = Duration(10 * time.Second)
 		}
-		for i, pattern := range idpc.AllowedEmails {
-			idpc.AllowedEmails[i] = strings.ToLower(pattern)
+		for i, pattern := range pc.AllowedEmails {
+			pc.AllowedEmails[i] = strings.ToLower(pattern)
 		}
-		c.OIDC[name] = idpc
+		c.OIDC[name] = pc
 	}
 
-	return nil
+	return c.validate()
 }
 
-func (c *Config) Validate() error {
+func (c *Config) validate() error {
 	var errs []error
 
 	if u := c.Server.PublicURL; u.Host == "" || (u.Scheme != "http" && u.Scheme != "https") {
 		errs = append(errs, errors.New("server.public_url must be an absolute http or https url"))
 	}
 
-	for name, idpc := range c.OIDC {
-		for _, pattern := range idpc.AllowedEmails {
+	for name, pc := range c.OIDC {
+		for _, pattern := range pc.AllowedEmails {
 			if _, err := path.Match(pattern, ""); err != nil || (pattern != "*" && !strings.Contains(pattern, "@")) {
 				errs = append(errs, fmt.Errorf("oidc.%s.allowed_emails: invalid pattern %q", name, pattern))
 			}

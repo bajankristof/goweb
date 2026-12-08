@@ -15,7 +15,7 @@ import (
 	"github.com/bajankristof/goweb/config"
 	"github.com/bajankristof/goweb/frontend"
 	"github.com/bajankristof/goweb/httpapi"
-	"github.com/bajankristof/goweb/httpapi/cookieutil"
+	"github.com/bajankristof/goweb/httpapi/httplog"
 	"github.com/bajankristof/goweb/httpapi/jsend"
 	"github.com/bajankristof/goweb/httpapi/middleware"
 	"github.com/bajankristof/goweb/platform"
@@ -62,8 +62,6 @@ func serve(ctx context.Context, cmd *cli.Command) error {
 			slog.ErrorContext(ctx, "failed to shut down cleanly", "err", err)
 		}
 	}()
-
-	cookieutil.SetDefaultPolicy(cookieutil.Policy{Secure: cfg.Server.Secure()})
 
 	router, err := newRouter(plat, cfg.Server)
 	if err != nil {
@@ -130,7 +128,7 @@ func newRouter(plat *platform.Platform, cfg config.ServerConfig) (http.Handler, 
 	r.Use(chimiddleware.Recoverer)
 	r.Use(middleware.RequestID)
 	r.Use(trust.Handler)
-	r.Use(middleware.RequestLogger(slog.Default()))
+	r.Use(httplog.RequestLogger(slog.Default()))
 	r.Use(cop.Handler)
 	r.Use(cors.Handler(cors.Options{
 		AllowedOrigins:   cfg.AllowedOrigins,
@@ -140,7 +138,7 @@ func newRouter(plat *platform.Platform, cfg config.ServerConfig) (http.Handler, 
 		AllowCredentials: true,
 		MaxAge:           300,
 	}))
-	r.Use(middleware.SecurityHeaders(cfg.Secure()))
+	r.Use(middleware.SecurityHeaders(cfg.IsSecure()))
 	r.Use(chimiddleware.RequestSize(cfg.MaxBodySize.Int64()))
 
 	r.Get("/healthz", func(w http.ResponseWriter, r *http.Request) {
