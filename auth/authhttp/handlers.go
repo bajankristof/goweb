@@ -105,6 +105,8 @@ func failSignIn(w http.ResponseWriter, r *http.Request, err error, returnTo stri
 		reason = "EXPIRED"
 	case errors.Is(err, oidc.ErrAuthorizationDenied):
 		reason = "DENIED"
+	case errors.Is(err, auth.ErrUserDeleted):
+		reason = "NOT_ALLOWED"
 	}
 
 	q := url.Values{"error": {reason}}

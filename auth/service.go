@@ -69,6 +69,8 @@ func (s *Service) SignIn(ctx context.Context, params SignInParams) (user.User, s
 			}
 		case err != nil:
 			return fmt.Errorf("get user by identity: %w", err)
+		case u.DeletedAt.Valid:
+			return ErrUserDeleted
 		default:
 			u, err = stores.Users.Update(ctx, u.ID, user.UpdateParams{
 				Email:       params.Email,

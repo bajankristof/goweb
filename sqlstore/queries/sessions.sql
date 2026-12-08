@@ -20,8 +20,9 @@ VALUES (
 RETURNING *;
 
 -- name: GetSessionByTokenHash :one
-SELECT * FROM sessions
-WHERE token_hash = $1;
+SELECT sessions.* FROM sessions
+JOIN users ON users.id = sessions.user_id
+WHERE sessions.token_hash = $1 AND users.deleted_at IS NULL;
 
 -- name: ListSessions :many
 SELECT * FROM sessions

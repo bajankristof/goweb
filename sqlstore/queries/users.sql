@@ -41,7 +41,6 @@ UPDATE users
 SET
   email = @email,
   display_name = @display_name,
-  updated_at = CURRENT_TIMESTAMP,
-  deleted_at = NULL
+  updated_at = CURRENT_TIMESTAMP
 WHERE id = @id
 RETURNING *;
