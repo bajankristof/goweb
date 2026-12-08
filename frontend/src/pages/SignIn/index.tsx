@@ -1,10 +1,10 @@
+import { Card } from "@goweb/ui";
 import type { QueryClient } from "@tanstack/react-query";
 import { useSearchParams } from "react-router";
 
 import { rejectSignedIn } from "#hooks/guards";
 import useWellKnownInfo, { wellKnownInfoQuery } from "#hooks/useWellKnownInfo";
 import SignInButton from "./components/SignInButton";
-import classes from "./index.module.scss";
 
 export function signInLoader(queryClient: QueryClient) {
   const guard = rejectSignedIn(queryClient);
@@ -52,14 +52,27 @@ export default function SignIn() {
     : null;
 
   return (
-    <main className={`${classes.SignIn} container-fluid`}>
-      <article>
-        <h1>Goweb</h1>
-        {errorMessage && <p role="alert">{errorMessage}</p>}
+    <main className="flex min-h-dvh items-center justify-center p-4">
+      <Card className="flex w-full max-w-sm flex-col gap-3 rounded-3xl p-8">
+        <header className="mb-3 flex flex-col items-center gap-3 text-center">
+          <span className="size-3 rounded-full bg-primary shadow-[0_0_16px] shadow-primary/70" />
+          <h1 className="font-semibold text-2xl tracking-tight">
+            Welcome to Goweb
+          </h1>
+          <p className="text-muted-foreground text-sm">Sign in to continue</p>
+        </header>
+        {errorMessage && (
+          <p
+            role="alert"
+            className="rounded-lg bg-destructive/10 px-3 py-2 text-center text-destructive text-sm"
+          >
+            {errorMessage}
+          </p>
+        )}
         {info.auth.providers.map((provider) =>
           renderButton(provider, searchParams.get("return_to")),
         )}
-      </article>
+      </Card>
     </main>
   );
 }

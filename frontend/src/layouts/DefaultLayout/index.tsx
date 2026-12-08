@@ -9,7 +9,7 @@ export default function DefaultLayout() {
   return (
     <>
       <Header />
-      <main className="container-fluid">
+      <main className="mx-auto max-w-7xl px-6 py-8">
         <Outlet />
       </main>
     </>

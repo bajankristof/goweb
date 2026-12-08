@@ -1,7 +1,7 @@
+import { Card } from "@goweb/ui";
 import { useRouteError } from "react-router";
 
 import { APIError, NetworkError } from "../../api";
-import classes from "./index.module.scss";
 
 export default function ErrorBoundary() {
   const error = useRouteError();
@@ -19,11 +19,11 @@ export default function ErrorBoundary() {
   }
 
   return (
-    <section className={`${classes.ErrorBoundary} container-fluid`}>
-      <article>
-        <h1>{title}</h1>
-        <p>{message}</p>
-      </article>
+    <section className="absolute inset-0 flex items-center justify-center p-4">
+      <Card className="flex max-w-md flex-col gap-2 rounded-3xl p-8 text-center">
+        <h1 className="font-semibold text-2xl tracking-tight">{title}</h1>
+        <p className="text-muted-foreground">{message}</p>
+      </Card>
     </section>
   );
 }

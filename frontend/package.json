@@ -13,7 +13,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "@picocss/pico": "^2.1.1",
+    "@goweb/ui": "workspace:*",
     "@tanstack/react-query": "^5.108.6",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
@@ -22,12 +22,13 @@
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.10",
+    "@tailwindcss/vite": "^4.3.5",
     "@types/node": "^26.6.11",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
     "globals": "^17.15.0",
-    "sass-embedded": "^1.108.2",
+    "tailwindcss": "^4.3.5",
     "typescript": "~7.0.2",
     "vite": "^8.4.1"
   }
