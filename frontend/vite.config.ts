@@ -1,6 +1,7 @@
 import { writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
+import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig, type Plugin } from "vite";
 
@@ -31,7 +32,7 @@ const devCSP = [
 
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react(), keepDist()],
+  plugins: [react(), tailwindcss(), keepDist()],
   html: {
     cspNonce: nonce,
   },
@@ -45,13 +46,6 @@ export default defineConfig({
     },
     headers: {
       "Content-Security-Policy": devCSP,
-    },
-  },
-  css: {
-    preprocessorOptions: {
-      scss: {
-        loadPaths: [fileURLToPath(new URL("./src/styles", import.meta.url))],
-      },
     },
   },
   resolve: {

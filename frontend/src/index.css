@@ -1,0 +1,50 @@
+@import "tailwindcss";
+@import "@goweb/ui/theme.css";
+
+@source "../node_modules/@goweb/ui/src";
+
+:root {
+  --brand: #05d371;
+  --ink: #0d1117;
+  --mist: #f0f3f6;
+
+  --radius: 0.875rem;
+  --background: light-dark(var(--mist), var(--ink));
+  --foreground: light-dark(var(--ink), var(--mist));
+  --card: light-dark(oklch(1 0 0 / 55%), oklch(1 0 0 / 4%));
+  --card-foreground: var(--foreground);
+  --popover: light-dark(oklch(1 0 0 / 80%), oklch(0.22 0.01 255 / 80%));
+  --popover-foreground: var(--foreground);
+  --primary: var(--brand);
+  --primary-foreground: var(--ink);
+  --secondary: light-dark(oklch(0 0 0 / 5%), oklch(1 0 0 / 6%));
+  --secondary-foreground: var(--foreground);
+  --muted: light-dark(oklch(0 0 0 / 6%), oklch(1 0 0 / 8%));
+  --muted-foreground: light-dark(#59636e, #8b949e);
+  --accent: color-mix(in oklab, var(--brand) 14%, transparent);
+  --accent-foreground: var(--foreground);
+  --border: light-dark(oklch(0 0 0 / 8%), oklch(1 0 0 / 8%));
+  --input: light-dark(oklch(0 0 0 / 10%), oklch(1 0 0 / 12%));
+  --ring: var(--brand);
+}
+
+@layer base {
+  body {
+    background-image:
+      radial-gradient(
+        48rem 32rem at 0% 0%,
+        color-mix(in oklab, var(--brand) 18%, transparent),
+        transparent 70%
+      ),
+      radial-gradient(
+        40rem 28rem at 100% 100%,
+        color-mix(in oklab, var(--brand) 10%, transparent),
+        transparent 70%
+      );
+    background-attachment: fixed;
+  }
+
+  #root {
+    @apply relative min-h-dvh;
+  }
+}

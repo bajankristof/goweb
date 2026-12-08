@@ -14,8 +14,8 @@ RUN npm install -g --allow-scripts=pnpm "$(node -p 'require("./package.json").pa
 
 FROM frontend-base AS frontend-development
 
-RUN mkdir -p node_modules /pnpm/store \
- && chown -R node:node node_modules /pnpm/store
+RUN mkdir -p node_modules packages/ui/node_modules /pnpm/store \
+ && chown -R node:node node_modules packages /pnpm/store
 
 USER node
 
@@ -25,6 +25,7 @@ CMD ["sh", "-c", "pnpm install --frozen-lockfile --store-dir /pnpm/store && exec
 FROM frontend-base AS frontend-build
 
 COPY frontend/pnpm-lock.yaml frontend/pnpm-workspace.yaml ./
+COPY frontend/packages/ui/package.json ./packages/ui/
 RUN --mount=type=cache,target=/pnpm/store \
     pnpm install --frozen-lockfile --store-dir /pnpm/store
 COPY frontend/ ./

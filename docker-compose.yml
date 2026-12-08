@@ -3,6 +3,7 @@ volumes:
   go_mod_cache:
   go_build_cache:
   frontend_node_modules:
+  frontend_ui_node_modules:
   pnpm_store:
 
 services:
@@ -46,6 +47,7 @@ services:
     volumes:
       - ./frontend:/src/frontend
       - frontend_node_modules:/src/frontend/node_modules
+      - frontend_ui_node_modules:/src/frontend/packages/ui/node_modules
       - pnpm_store:/pnpm/store
 
   dex:

@@ -1,9 +1,9 @@
-import classes from "./index.module.scss";
+import { Spinner } from "@goweb/ui";
 
 export default function InsetLoader() {
   return (
-    <section className={classes.InsetLoader}>
-      <div aria-busy="true" />
+    <section className="absolute inset-0 flex items-center justify-center">
+      <Spinner />
     </section>
   );
 }
