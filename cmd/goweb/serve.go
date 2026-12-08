@@ -15,6 +15,7 @@ import (
 	"github.com/bajankristof/goweb/config"
 	"github.com/bajankristof/goweb/frontend"
 	"github.com/bajankristof/goweb/httpapi"
+	"github.com/bajankristof/goweb/httpapi/cookieutil"
 	"github.com/bajankristof/goweb/httpapi/jsend"
 	"github.com/bajankristof/goweb/httpapi/middleware"
 	"github.com/bajankristof/goweb/platform"
@@ -62,6 +63,8 @@ func serve(ctx context.Context, cmd *cli.Command) error {
 			slog.ErrorContext(ctx, "failed to shut down cleanly", "err", err)
 		}
 	}()
+
+	cookieutil.SetDefaultPolicy(cookieutil.Policy{Secure: cfg.Server.Secure()})
 
 	router, err := newRouter(plat, cfg.Server)
 	if err != nil {
@@ -144,7 +147,7 @@ func newRouter(plat *platform.Platform, cfg config.ServerConfig) (http.Handler, 
 		AllowCredentials: true,
 		MaxAge:           300,
 	}))
-	r.Use(middleware.SecurityHeaders)
+	r.Use(middleware.SecurityHeaders(cfg.Secure()))
 	r.Use(chimiddleware.RequestSize(cfg.MaxBodySize.Int64()))
 
 	r.Get("/healthz", func(w http.ResponseWriter, r *http.Request) {
@@ -162,7 +165,7 @@ func newRouter(plat *platform.Platform, cfg config.ServerConfig) (http.Handler, 
 		w.WriteHeader(http.StatusNoContent)
 	})
 
-	r.Get(authhttp.PathSignIn, authhttp.SignInHandler(a.OIDCFlow, authhttp.WithPublicURL(cfg.PublicURL.Unwrap())))
+	r.Get(authhttp.PathSignIn, authhttp.SignInHandler(a.OIDCFlow, cfg.PublicURL.Unwrap()))
 	r.Get(authhttp.PathCallback, authhttp.CallbackHandler(a.OIDCFlow, a.AuthService))
 	r.With(authenticate).Post(authhttp.PathSignOut, authhttp.SignOutHandler(a.AuthService))
 

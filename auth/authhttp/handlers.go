@@ -23,22 +23,18 @@ func Authenticate(svc auth.Authenticator) func(http.Handler) http.Handler {
 	return middleware.Authenticate(readSessionCookie, svc)
 }
 
-func SignInHandler(oidcFlow *oidc.Flow, opts ...SignInOption) http.HandlerFunc {
-	var o signInOptions
-	for _, opt := range opts {
-		opt(&o)
-	}
+func SignInHandler(oidcFlow *oidc.Flow, publicURL *url.URL) http.HandlerFunc {
+	redirectURL := publicURL.JoinPath(PathCallback).String()
 
 	return func(w http.ResponseWriter, r *http.Request) {
 		returnTo := urlutil.SafePath(r.URL.Query().Get(queryReturnTo), pathDefault)
-		redirectURL := urlutil.Absolute(o.publicURL, r, PathCallback)
 		authURL, flowToken, err := oidcFlow.Begin(r.Context(), chi.URLParam(r, "provider"), redirectURL)
 		if err != nil {
 			failSignIn(w, r, err, returnTo)
 			return
 		}
 
-		setFlowCookies(w, r, flowToken, returnTo, oidcFlow.TTL())
+		setFlowCookies(w, flowToken, returnTo, oidcFlow.TTL())
 		http.Redirect(w, r, authURL, http.StatusFound)
 	}
 }
@@ -46,13 +42,13 @@ func SignInHandler(oidcFlow *oidc.Flow, opts ...SignInOption) http.HandlerFunc {
 func CallbackHandler(oidcFlow *oidc.Flow, svc *auth.Service) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		returnTo := readReturnToCookie(r)
-		c, err := r.Cookie(cookieFlow)
-		if err != nil {
+		flowToken := readFlowCookie(r)
+		if flowToken == "" {
 			failSignIn(w, r, fmt.Errorf("read flow cookie: %w", oidc.ErrAuthorizationExpired), returnTo)
 			return
 		}
 
-		clearFlowCookies(w, r)
+		clearFlowCookies(w)
 
 		q := r.URL.Query()
 		if e := q.Get("error"); e != "" {
@@ -60,7 +56,7 @@ func CallbackHandler(oidcFlow *oidc.Flow, svc *auth.Service) http.HandlerFunc {
 			return
 		}
 
-		identity, err := oidcFlow.Complete(r.Context(), c.Value, q.Get("state"), q.Get("code"))
+		identity, err := oidcFlow.Complete(r.Context(), flowToken, q.Get("state"), q.Get("code"))
 		if err != nil {
 			failSignIn(w, r, err, returnTo)
 			return
@@ -78,7 +74,7 @@ func CallbackHandler(oidcFlow *oidc.Flow, svc *auth.Service) http.HandlerFunc {
 			return
 		}
 
-		setSessionCookie(w, r, token, sess)
+		setSessionCookie(w, token, sess)
 		http.Redirect(w, r, returnTo, http.StatusFound)
 	}
 }
@@ -90,20 +86,8 @@ func SignOutHandler(svc *auth.Service) http.HandlerFunc {
 			return
 		}
 
-		clearSessionCookie(w, r)
+		clearSessionCookie(w)
 		w.WriteHeader(http.StatusNoContent)
-	}
-}
-
-type signInOptions struct {
-	publicURL *url.URL
-}
-
-type SignInOption func(*signInOptions)
-
-func WithPublicURL(u *url.URL) SignInOption {
-	return func(o *signInOptions) {
-		o.publicURL = u
 	}
 }
 

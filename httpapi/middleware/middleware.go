@@ -8,7 +8,6 @@ import (
 	"github.com/bajankristof/goweb/httpapi/jsend"
 	"github.com/bajankristof/goweb/principal"
 	"github.com/bajankristof/goweb/slogcontext"
-	"github.com/bajankristof/trustedproxy"
 	chimiddleware "github.com/go-chi/chi/v5/middleware"
 )
 
@@ -53,15 +52,17 @@ func RequestID(next http.Handler) http.Handler {
 	}))
 }
 
-func SecurityHeaders(next http.Handler) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		h := w.Header()
-		h.Set("X-Content-Type-Options", "nosniff")
-		h.Set("X-Frame-Options", "DENY")
-		h.Set("Referrer-Policy", "same-origin")
-		if trustedproxy.IsSecure(r) {
-			h.Set("Strict-Transport-Security", "max-age=31536000")
-		}
-		next.ServeHTTP(w, r)
-	})
+func SecurityHeaders(hsts bool) func(http.Handler) http.Handler {
+	return func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			h := w.Header()
+			h.Set("X-Content-Type-Options", "nosniff")
+			h.Set("X-Frame-Options", "DENY")
+			h.Set("Referrer-Policy", "same-origin")
+			if hsts {
+				h.Set("Strict-Transport-Security", "max-age=31536000")
+			}
+			next.ServeHTTP(w, r)
+		})
+	}
 }
