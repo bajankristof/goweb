@@ -39,6 +39,12 @@ sql:
             import: "github.com/guregu/null/v6"
             package: "null"
             type: "String"
+        - db_type: "text"
+          nullable: true
+          go_type:
+            import: "github.com/guregu/null/v6"
+            package: "null"
+            type: "String"
         - db_type: "pg_catalog.varchar"
           nullable: true
           go_type:
@@ -52,39 +58,39 @@ sql:
             package: "null"
             type: "String"
         # bool
-        - db_type: "bool"
+        - db_type: "pg_catalog.bool"
           nullable: true
           go_type:
             import: "github.com/guregu/null/v6"
             package: "null"
             type: "Bool"
         # int
-        - db_type: "int2"
+        - db_type: "pg_catalog.int2"
           nullable: true
           go_type:
             import: "github.com/guregu/null/v6"
             package: "null"
             type: "Int16"
-        - db_type: "int4"
+        - db_type: "pg_catalog.int4"
           nullable: true
           go_type:
             import: "github.com/guregu/null/v6"
             package: "null"
             type: "Int32"
-        - db_type: "int8"
+        - db_type: "pg_catalog.int8"
           nullable: true
           go_type:
             import: "github.com/guregu/null/v6"
             package: "null"
             type: "Int64"
         # float
-        - db_type: "float4"
+        - db_type: "pg_catalog.float4"
           nullable: true
           go_type:
             import: "github.com/guregu/null/v6"
             package: "null"
             type: "Float"
-        - db_type: "float8"
+        - db_type: "pg_catalog.float8"
           nullable: true
           go_type:
             import: "github.com/guregu/null/v6"
