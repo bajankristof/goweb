@@ -11,7 +11,7 @@ CREATE TABLE sessions (
   revoked_at TIMESTAMPTZ DEFAULT NULL
 );
 
-CREATE INDEX idx_sessions_user_id ON sessions (user_id);
+CREATE INDEX sessions_user_id_idx ON sessions (user_id);
 -- +goose StatementEnd
 
 -- +goose Down

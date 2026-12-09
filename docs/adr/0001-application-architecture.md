@@ -61,6 +61,7 @@ Domain packages never import a transport. A new transport adds `<domain>/<domain
 - Struct fields that hold dependencies are named package + type (`UserStore`, `JWTSigner`, `AuthService`).
 - A function that takes a single service names it `svc`; one that takes several names each one explicitly.
 - Handler constructors are named `<Verb>Handler`. Required dependencies are positional, optional settings are `...Option`.
+- Indexes and constraints follow Postgres's default naming, as suffixes: `<table>_<columns>_idx`, `_key` for unique, `_pkey`, `_fkey`, `_check`.
 
 ### Declaration order
 

@@ -8,7 +8,7 @@ CREATE TABLE identities (
   PRIMARY KEY (issuer, subject)
 );
 
-CREATE INDEX idx_identities_user_id ON identities (user_id);
+CREATE INDEX identities_user_id_idx ON identities (user_id);
 -- +goose StatementEnd
 
 -- +goose Down
