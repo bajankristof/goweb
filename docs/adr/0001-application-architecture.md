@@ -61,6 +61,8 @@ Domain packages never import a transport. A new transport adds `<domain>/<domain
 - Struct fields that hold dependencies are named package + type (`UserStore`, `JWTSigner`, `AuthService`).
 - A function that takes a single service names it `svc`; one that takes several names each one explicitly.
 - Handler constructors are named `<Verb>Handler`. Required dependencies are positional, optional settings are `...Option`.
+- A transaction within one store goes through that store's own `Tx(ctx context.Context, fn func(Store) error) error`, which runs `fn` with the store bound to a new transaction, or with itself when it is already inside one. A unit of work is used only when a write spans several stores.
+- Request bodies are decoded with `render.Bind`: request types in `httpapi` implement `render.Binder`, and handlers wrap a failure in `httpapi.ErrInvalidBody` (`INVALID`). Success statuses other than 200 are set with `render.Status` before `jsend.Write`.
 - Indexes and constraints follow Postgres's default naming, as suffixes: `<table>_<columns>_idx`, `_key` for unique, `_pkey`, `_fkey`, `_check`.
 
 ### Declaration order
