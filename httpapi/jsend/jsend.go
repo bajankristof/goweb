@@ -25,7 +25,6 @@ func NewResponse(data ...Data) Response {
 }
 
 func (resp Response) Render(w http.ResponseWriter, r *http.Request) error {
-	render.Status(r, http.StatusOK)
 	return nil
 }
 
