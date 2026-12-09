@@ -50,7 +50,9 @@ func (s *UserStore) Create(ctx context.Context, params user.CreateParams) (user.
 		Email:       params.Email,
 		DisplayName: params.DisplayName,
 	})
-	if err != nil {
+	if pgErr := (*pgconn.PgError)(nil); errors.As(err, &pgErr) && pgErr.Code == pgUniqueViolation {
+		return user.User{}, fmt.Errorf("create user: %w", user.ErrEmailExists)
+	} else if err != nil {
 		return user.User{}, fmt.Errorf("create user: %w", err)
 	}
 
@@ -76,6 +78,8 @@ func (s *UserStore) Update(ctx context.Context, id uuid.UUID, params user.Update
 	})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return user.User{}, user.ErrNotFound
+	} else if pgErr := (*pgconn.PgError)(nil); errors.As(err, &pgErr) && pgErr.Code == pgUniqueViolation {
+		return user.User{}, fmt.Errorf("update user: %w", user.ErrEmailExists)
 	} else if err != nil {
 		return user.User{}, fmt.Errorf("update user: %w", err)
 	}

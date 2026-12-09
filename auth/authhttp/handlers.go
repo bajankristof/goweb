@@ -14,6 +14,7 @@ import (
 	"github.com/bajankristof/goweb/httpapi/urlutil"
 	"github.com/bajankristof/goweb/oidc"
 	"github.com/bajankristof/goweb/principal"
+	"github.com/bajankristof/goweb/user"
 	"github.com/go-chi/chi/v5"
 	"github.com/guregu/null/v6"
 )
@@ -113,6 +114,8 @@ func failSignIn(w http.ResponseWriter, r *http.Request, err error, returnTo stri
 		errors.Is(err, oidc.ErrEmailNotVerified),
 		errors.Is(err, oidc.ErrEmailNotAllowed):
 		reason = "NOT_ALLOWED"
+	case errors.Is(err, user.ErrEmailExists):
+		reason = "EMAIL_EXISTS"
 	}
 
 	code := goweb.ErrorCodeOf(err)

@@ -49,9 +49,9 @@ Domain packages never import a transport. A new transport adds `<domain>/<domain
 - The idle timeout is 30 days and slides with `last_seen_at`. The absolute lifetime is 90 days.
 - Each sign-in issues a fresh token. Tokens are never rotated during a session.
 - Sign-in uses OIDC with PKCE. The flow state lives in a short-lived signed JWT cookie (`auth_flow`). Discovery is lazy and kept once it succeeds.
-- A failed sign-in redirects to `/signin?error=EXPIRED|DENIED|FAILED`: the flow ran out, the user cancelled at the provider, or anything else, including tampering. Only the browser-facing auth routes do this; API routes return JSend errors.
+- A failed sign-in redirects to `/signin?error=EXPIRED|DENIED|NOT_ALLOWED|EMAIL_EXISTS|FAILED`: the flow ran out, the user cancelled at the provider, the account may not sign in, the email already belongs to another account, or anything else, including tampering. Only the browser-facing auth routes do this; API routes return JSend errors.
 - `/auth/signin/{provider}?return_to=/path` brings the user back to the page they were on. `authhttp` accepts only same-origin paths (checked with `urlutil.SafePath`), keeps the value in a short-lived `auth_return_to` cookie next to `auth_flow`, and passes it on to `/signin?error=…` when sign-in fails.
-- A user has many identities, keyed by `(issuer, subject)`. Accounts are never linked by email automatically; linking will be an explicit action.
+- A user has many identities, keyed by `(issuer, subject)`. Email is unique among active users. Accounts are never linked by email automatically: signing in through another provider with an email that already has an account is refused (`EMAIL_EXISTS`), and linking will be an explicit action.
 - `middleware.Authenticate`, which each `*http` package wraps with its own credential reader (`authhttp.Authenticate`), only attaches a principal. Services enforce authentication with `principal.Require`, so the check is the same for every transport.
 
 ### Conventions

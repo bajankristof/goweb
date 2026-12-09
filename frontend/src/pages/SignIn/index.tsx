@@ -19,6 +19,7 @@ const ERROR_MESSAGES: Record<string, string> = {
   EXPIRED: "Your sign-in timed out, please try again.",
   DENIED: "Sign-in was cancelled or refused by your identity provider.",
   NOT_ALLOWED: "This account isn't allowed to sign in.",
+  EMAIL_EXISTS: "An account with this email already exists. Sign in the way you did before.",
   FAILED: "Sign-in failed.",
 };
 

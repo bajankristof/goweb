@@ -12,6 +12,7 @@ import (
 var (
 	ErrNotFound       = goweb.Errorf(goweb.ErrorCodeNotFound, "user not found")
 	ErrIdentityExists = goweb.Errorf(goweb.ErrorCodeConflict, "identity already exists")
+	ErrEmailExists    = goweb.Errorf(goweb.ErrorCodeConflict, "an account with this email already exists, sign in the way you did before")
 )
 
 type User struct {
