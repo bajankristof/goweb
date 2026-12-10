@@ -56,13 +56,15 @@ Domain packages never import a transport. A new transport adds `<domain>/<domain
 
 ### Conventions
 
-- Service inputs: positional arguments, or a `Params` struct when there are more than two. Outputs: domain types and multiple returns, no `Result` structs.
+- Service inputs: positional arguments, or an `<Op>Input` struct (raw, unvalidated caller input) when there are more than two. Stores receive validated values: a `Draft` to create and a `Patch` to change part of an entity, prefixed with the entity when a package has several (`OrganizationDraft`). Optional fields are `null.Value[T]`. Outputs: domain types and multiple returns, no `Result` structs.
 - Domain types carry no JSON tags.
+- `<package>.go` holds the domain types, exported errors and the `Store` interface; constants and helpers only the service uses live in `service.go`.
 - Struct fields that hold dependencies are named package + type (`UserStore`, `JWTSigner`, `AuthService`).
 - A function that takes a single service names it `svc`; one that takes several names each one explicitly.
 - Handler constructors are named `<Verb>Handler`. Required dependencies are positional, optional settings are `...Option`.
 - A transaction within one store goes through that store's own `Tx(ctx context.Context, fn func(Store) error) error`, which runs `fn` with the store bound to a new transaction, or with itself when it is already inside one. A unit of work is used only when a write spans several stores.
-- Request bodies are decoded with `render.Bind`: request types in `httpapi` implement `render.Binder`, and handlers wrap a failure in `httpapi.ErrInvalidBody` (`INVALID`). Success statuses other than 200 are set with `render.Status` before `jsend.Write`.
+- Request bodies are decoded with `render.Bind`: request types in `httpapi` implement `render.Binder`, and handlers wrap a failure in `httpapi.ErrInvalidBody` (`INVALID`). Success statuses other than 200 are set with `render.Status` before `jsend.Write`. `httpapi` installs `httpapi.Decode` and `httpapi.Respond` as `render.Decode` and `render.Respond` in its `init`, so bodies use `encoding/json/v2` and unknown members are rejected. Input validation lives in the domain; `Bind` only decodes.
+- Path IDs are parsed with `httpapi.URLParamUUID(r, name)`, where `name` is the handler package's `Param…` constant.
 - Indexes and constraints follow Postgres's default naming, as suffixes: `<table>_<columns>_idx`, `_key` for unique, `_pkey`, `_fkey`, `_check`.
 
 ### Declaration order

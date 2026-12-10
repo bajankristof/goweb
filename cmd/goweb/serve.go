@@ -174,7 +174,7 @@ func newRouter(plat *platform.Platform, cfg config.ServerConfig) (http.Handler, 
 			})
 			r.Get("/users/me", userhttp.GetCurrentHandler(a.UserService))
 			r.Get("/sessions", sessionhttp.ListHandler(a.SessionService))
-			r.Delete("/sessions/{id}", sessionhttp.RevokeHandler(a.SessionService))
+			r.Delete("/sessions/{sessionID}", sessionhttp.RevokeHandler(a.SessionService))
 
 			r.HandleFunc("/*", func(w http.ResponseWriter, r *http.Request) {
 				jsend.WriteError(w, r, goweb.Errorf(goweb.ErrorCodeNotFound, "route not found"))

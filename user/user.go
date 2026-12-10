@@ -27,18 +27,18 @@ type User struct {
 type Store interface {
 	Get(ctx context.Context, id uuid.UUID) (User, error)
 	GetByIdentity(ctx context.Context, issuer, subject string) (User, error)
-	Create(ctx context.Context, params CreateParams) (User, error)
-	Update(ctx context.Context, id uuid.UUID, params UpdateParams) (User, error)
+	Create(ctx context.Context, draft Draft) (User, error)
+	Update(ctx context.Context, id uuid.UUID, patch Patch) (User, error)
 }
 
-type CreateParams struct {
+type Draft struct {
 	Issuer      string
 	Subject     string
 	Email       string
 	DisplayName null.String
 }
 
-type UpdateParams struct {
+type Patch struct {
 	Email       string
 	DisplayName null.String
 }

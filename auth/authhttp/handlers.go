@@ -74,7 +74,7 @@ func CallbackHandler(oidcFlow *oidc.Flow, svc *auth.Service) http.HandlerFunc {
 			return
 		}
 
-		_, sess, token, err := svc.SignIn(r.Context(), auth.SignInParams{
+		_, sess, token, err := svc.SignIn(r.Context(), auth.SignInInput{
 			Issuer:      identity.Issuer,
 			Subject:     identity.Subject,
 			Email:       identity.Email,

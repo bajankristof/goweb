@@ -47,7 +47,7 @@ func NewService(stores Stores, uow UnitOfWork, opts ...ServiceOption) *Service {
 	return s
 }
 
-func (s *Service) SignIn(ctx context.Context, params SignInParams) (user.User, session.Session, string, error) {
+func (s *Service) SignIn(ctx context.Context, in SignInInput) (user.User, session.Session, string, error) {
 	var u user.User
 	var sess session.Session
 
@@ -59,14 +59,14 @@ func (s *Service) SignIn(ctx context.Context, params SignInParams) (user.User, s
 
 	err := s.uow.Do(ctx, func(stores Stores) error {
 		var err error
-		u, err = stores.Users.GetByIdentity(ctx, params.Issuer, params.Subject)
+		u, err = stores.Users.GetByIdentity(ctx, in.Issuer, in.Subject)
 		switch {
 		case errors.Is(err, user.ErrNotFound):
-			u, err = stores.Users.Create(ctx, user.CreateParams{
-				Issuer:      params.Issuer,
-				Subject:     params.Subject,
-				Email:       params.Email,
-				DisplayName: params.DisplayName,
+			u, err = stores.Users.Create(ctx, user.Draft{
+				Issuer:      in.Issuer,
+				Subject:     in.Subject,
+				Email:       in.Email,
+				DisplayName: in.DisplayName,
 			})
 			if err != nil {
 				return fmt.Errorf("create user: %w", err)
@@ -76,19 +76,19 @@ func (s *Service) SignIn(ctx context.Context, params SignInParams) (user.User, s
 		case u.DeletedAt.Valid:
 			return ErrUserDeleted
 		default:
-			u, err = stores.Users.Update(ctx, u.ID, user.UpdateParams{
-				Email:       params.Email,
-				DisplayName: params.DisplayName,
+			u, err = stores.Users.Update(ctx, u.ID, user.Patch{
+				Email:       in.Email,
+				DisplayName: in.DisplayName,
 			})
 			if err != nil {
 				return fmt.Errorf("update user: %w", err)
 			}
 		}
 
-		sess, err = stores.Sessions.Create(ctx, session.CreateParams{
+		sess, err = stores.Sessions.Create(ctx, session.Draft{
 			UserID:    u.ID,
 			TokenHash: hashToken(token),
-			UserAgent: truncateUserAgent(params.UserAgent),
+			UserAgent: truncateUserAgent(in.UserAgent),
 			ExpiresAt: expiresAt,
 		})
 		if err != nil {
@@ -101,7 +101,7 @@ func (s *Service) SignIn(ctx context.Context, params SignInParams) (user.User, s
 		return user.User{}, session.Session{}, "", err
 	}
 
-	slog.InfoContext(ctx, "user signed in", "user.id", u.ID, "session.id", sess.ID, "auth.issuer", params.Issuer)
+	slog.InfoContext(ctx, "user signed in", "user.id", u.ID, "session.id", sess.ID, "auth.issuer", in.Issuer)
 
 	return u, sess, token, nil
 }
@@ -166,7 +166,7 @@ func WithSessionMaxAge(d time.Duration) ServiceOption {
 	}
 }
 
-type SignInParams struct {
+type SignInInput struct {
 	Issuer      string
 	Subject     string
 	Email       string

@@ -38,14 +38,14 @@ func (s Session) IsActive(now time.Time, idleTimeout time.Duration) bool {
 }
 
 type Store interface {
-	Create(ctx context.Context, params CreateParams) (Session, error)
+	Create(ctx context.Context, draft Draft) (Session, error)
 	GetByTokenHash(ctx context.Context, hash string) (Session, error)
 	List(ctx context.Context, userID uuid.UUID) ([]Session, error)
 	Touch(ctx context.Context, id uuid.UUID) error
 	Revoke(ctx context.Context, userID, id uuid.UUID) error
 }
 
-type CreateParams struct {
+type Draft struct {
 	UserID    uuid.UUID
 	TokenHash string
 	UserAgent string

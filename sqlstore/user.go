@@ -45,10 +45,10 @@ func (s *UserStore) GetByIdentity(ctx context.Context, issuer, subject string) (
 	return newUserFromDB(du), nil
 }
 
-func (s *UserStore) Create(ctx context.Context, params user.CreateParams) (user.User, error) {
+func (s *UserStore) Create(ctx context.Context, draft user.Draft) (user.User, error) {
 	du, err := s.queries.CreateUser(ctx, CreateUserParams{
-		Email:       params.Email,
-		DisplayName: params.DisplayName,
+		Email:       draft.Email,
+		DisplayName: draft.DisplayName,
 	})
 	if pgErr := (*pgconn.PgError)(nil); errors.As(err, &pgErr) && pgErr.Code == pgUniqueViolation {
 		return user.User{}, fmt.Errorf("create user: %w", user.ErrEmailExists)
@@ -58,8 +58,8 @@ func (s *UserStore) Create(ctx context.Context, params user.CreateParams) (user.
 
 	err = s.queries.CreateIdentity(ctx, CreateIdentityParams{
 		UserID:  du.ID,
-		Issuer:  params.Issuer,
-		Subject: params.Subject,
+		Issuer:  draft.Issuer,
+		Subject: draft.Subject,
 	})
 	if pgErr := (*pgconn.PgError)(nil); errors.As(err, &pgErr) && pgErr.Code == pgUniqueViolation {
 		return user.User{}, fmt.Errorf("create identity: %w", user.ErrIdentityExists)
@@ -70,11 +70,11 @@ func (s *UserStore) Create(ctx context.Context, params user.CreateParams) (user.
 	return newUserFromDB(du), nil
 }
 
-func (s *UserStore) Update(ctx context.Context, id uuid.UUID, params user.UpdateParams) (user.User, error) {
+func (s *UserStore) Update(ctx context.Context, id uuid.UUID, patch user.Patch) (user.User, error) {
 	du, err := s.queries.UpdateUser(ctx, UpdateUserParams{
 		ID:          id,
-		Email:       params.Email,
-		DisplayName: params.DisplayName,
+		Email:       patch.Email,
+		DisplayName: patch.DisplayName,
 	})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return user.User{}, user.ErrNotFound

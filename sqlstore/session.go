@@ -20,13 +20,13 @@ func NewSessionStore(dbtx DBTX) *SessionStore {
 	return &SessionStore{queries: New(dbtx)}
 }
 
-func (st *SessionStore) Create(ctx context.Context, params session.CreateParams) (session.Session, error) {
+func (st *SessionStore) Create(ctx context.Context, draft session.Draft) (session.Session, error) {
 	ds, err := st.queries.CreateSession(ctx, CreateSessionParams{
 		ID:        uuid.New(),
-		UserID:    params.UserID,
-		TokenHash: params.TokenHash,
-		UserAgent: params.UserAgent,
-		ExpiresAt: params.ExpiresAt,
+		UserID:    draft.UserID,
+		TokenHash: draft.TokenHash,
+		UserAgent: draft.UserAgent,
+		ExpiresAt: draft.ExpiresAt,
 	})
 	if err != nil {
 		return session.Session{}, fmt.Errorf("create session: %w", err)
