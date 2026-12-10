@@ -20,8 +20,8 @@ goweb is a template for web apps. Its first layout had four problems:
 | --- | --- |
 | `goweb` (root) | `Error`, `ErrorCode`, `Errorf`, `ErrorCodeOf`, `ErrorMessageOf`, and `Version` (set via ldflags). It imports only the stdlib and `uuid`. |
 | `config` | TOML + env loading. Config validation belongs here and nowhere else. |
-| `platform` | Infrastructure built from config: the DB, stores, unit of work, JWT signer and OIDC registry. No business rules. |
-| `app` | Builds every service from the platform. Every transport depends on it. |
+| `platform` | Everything built from config, in order: infrastructure (JWT signer, OIDC registry), then the DB, stores and unit of work, then every service, all as fields on `Platform`. No business rules. |
+| `httpserver` | The HTTP transport: `NewHandler(p)` builds the chi router and its full route table. Later transports (a job worker) sit beside it and also take the platform. |
 | `user`, `session`, `auth`, `oidc` | Domain packages. Each owns its types, its `Store` interface, its errors and its `Service`. |
 | `principal` | A leaf package: `Principal{UserID, SessionID}`, `NewContext`, `FromContext`, `Require`. |
 | `sqlstore` | Postgres store adapters, generated with sqlc. Migrations use goose and are embedded. |
@@ -30,7 +30,7 @@ goweb is a template for web apps. Its first layout had four problems:
 | `httpapi/middleware` | `Authenticate`, `RequestID`, `SecurityHeaders`. |
 | `httpapi/urlutil` | `Absolute` (built from `public_url`, falling back to the request) and `SafePath` (rejects anything that isn't a same-origin path). |
 | `<domain>/<domain>http` | HTTP handler constructors (`GetCurrentHandler`, `SignInHandler`, …) plus `newAPI*` conversions to the `httpapi` types. |
-| `cmd/goweb` | The CLI and the composition root. The chi router and its full route table live here. |
+| `cmd/goweb` | The CLI: loads config, builds the platform and runs a transport. |
 
 Domain packages never import a transport. A new transport adds `<domain>/<domain><transport>` packages next to the existing ones and leaves the domain packages alone.
 

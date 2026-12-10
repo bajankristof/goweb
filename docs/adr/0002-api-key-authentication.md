@@ -25,7 +25,7 @@ Scripts and other non-browser clients need to call the API without the OIDC redi
   }
   ```
 - **Principal:** it becomes `Principal{UserID, SessionID, APIKeyID}`, and exactly one of the last two is set. Session-only operations (`auth.SignOut`, the sessions list's "current" marker) require `SessionID`. With an API key, `SignOut` returns an `INVALID` error.
-- **Authentication:** `apikey.Service` implements `auth.Authenticator`. Like `authhttp`, `apikeyhttp` exports an `Authenticate` middleware that pairs its credential reader (the bearer token) with the generic `middleware.Authenticate`. The composition root chains it after the session one:
+- **Authentication:** `apikey.Service` implements `auth.Authenticator`. Like `authhttp`, `apikeyhttp` exports an `Authenticate` middleware that pairs its credential reader (the bearer token) with the generic `middleware.Authenticate`. `httpserver.NewHandler` chains it after the session one:
   ```go
   r.Use(authhttp.Authenticate(a.AuthService))
   r.Use(apikeyhttp.Authenticate(a.APIKeyService))

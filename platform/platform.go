@@ -17,12 +17,18 @@ import (
 
 type Platform struct {
 	Config       *config.Config
+	JWTSigner    *jwt.Signer
+	OIDCRegistry oidc.Registry
+
 	DB           *sqlstore.DB
 	UserStore    user.Store
 	SessionStore session.Store
 	AuthUoW      auth.UnitOfWork
-	JWTSigner    *jwt.Signer
-	OIDCRegistry oidc.Registry
+
+	OIDCFlow       *oidc.Flow
+	AuthService    *auth.Service
+	UserService    *user.Service
+	SessionService *session.Service
 
 	closers []func() error
 }
@@ -31,6 +37,22 @@ func New(ctx context.Context, cfg *config.Config) (*Platform, error) {
 	p := &Platform{Config: cfg}
 	shutdown := func(err error) (*Platform, error) {
 		return nil, errors.Join(err, p.Close())
+	}
+
+	var err error
+	if p.JWTSigner, err = jwt.NewSigner(cfg.JWT.SigningKey.Unwrap()); err != nil {
+		return shutdown(fmt.Errorf("create jwt signer: %w", err))
+	}
+
+	p.OIDCRegistry = oidc.NewRegistry()
+	for name, c := range cfg.OIDC {
+		p.OIDCRegistry.Add(name, oidc.NewProvider(
+			c.IssuerURL.String(),
+			c.ClientID,
+			c.ClientSecret,
+			oidc.WithAllowedEmails(c.AllowedEmails...),
+			oidc.WithTimeout(c.Timeout.Unwrap()),
+		))
 	}
 
 	db, err := ConnectDB(ctx, cfg.Database)
@@ -55,21 +77,15 @@ func New(ctx context.Context, cfg *config.Config) (*Platform, error) {
 		}
 	})
 
-	p.JWTSigner, err = jwt.NewSigner(cfg.JWT.SigningKey.Unwrap())
-	if err != nil {
-		return shutdown(fmt.Errorf("create jwt signer: %w", err))
-	}
-
-	p.OIDCRegistry = oidc.NewRegistry()
-	for name, c := range cfg.OIDC {
-		p.OIDCRegistry.Add(name, oidc.NewProvider(
-			c.IssuerURL.String(),
-			c.ClientID,
-			c.ClientSecret,
-			oidc.WithAllowedEmails(c.AllowedEmails...),
-			oidc.WithTimeout(c.Timeout.Unwrap()),
-		))
-	}
+	p.OIDCFlow = oidc.NewFlow(p.JWTSigner, p.OIDCRegistry)
+	p.AuthService = auth.NewService(
+		auth.Stores{Users: p.UserStore, Sessions: p.SessionStore},
+		p.AuthUoW,
+		auth.WithSessionIdleTimeout(cfg.Auth.SessionIdleTimeout.Unwrap()),
+		auth.WithSessionMaxAge(cfg.Auth.SessionMaxAge.Unwrap()),
+	)
+	p.UserService = user.NewService(p.UserStore)
+	p.SessionService = session.NewService(p.SessionStore, cfg.Auth.SessionIdleTimeout.Unwrap())
 
 	return p, nil
 }
