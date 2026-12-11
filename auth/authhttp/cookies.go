@@ -4,9 +4,9 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/bajankristof/goweb/httpapi/cookieutil"
-	"github.com/bajankristof/goweb/httpapi/urlutil"
+	"github.com/bajankristof/goweb/cookieutil"
 	"github.com/bajankristof/goweb/session"
+	"github.com/bajankristof/goweb/urlutil"
 )
 
 const (

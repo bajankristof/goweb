@@ -1,4 +1,4 @@
-package httpapi
+package restapi
 
 import (
 	"encoding/json/jsontext"

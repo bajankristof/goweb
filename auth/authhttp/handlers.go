@@ -9,21 +9,16 @@ import (
 
 	"github.com/bajankristof/goweb"
 	"github.com/bajankristof/goweb/auth"
-	"github.com/bajankristof/goweb/httpapi/jsend"
-	"github.com/bajankristof/goweb/httpapi/middleware"
-	"github.com/bajankristof/goweb/httpapi/urlutil"
 	"github.com/bajankristof/goweb/oidc"
 	"github.com/bajankristof/goweb/principal"
+	"github.com/bajankristof/goweb/restapi/jsend"
+	"github.com/bajankristof/goweb/urlutil"
 	"github.com/bajankristof/goweb/user"
 	"github.com/go-chi/chi/v5"
 	"github.com/guregu/null/v6"
 )
 
 const queryReturnTo = "return_to"
-
-func Authenticate(svc auth.Authenticator) func(http.Handler) http.Handler {
-	return middleware.Authenticate(readSessionCookie, svc)
-}
 
 func SignInHandler(oidcFlow *oidc.Flow, publicURL *url.URL) http.HandlerFunc {
 	redirectURL := publicURL.JoinPath(PathCallback).String()

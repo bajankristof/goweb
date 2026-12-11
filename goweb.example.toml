@@ -2,6 +2,9 @@
 public_url = ""
 # host = ""
 # port = 8080
+# tls_cert = ""   # inline PEM or a path; plain HTTP when unset
+# tls_key = ""
+# read_header_timeout = "5s"
 # read_timeout = "15s"
 # write_timeout = "15s"
 # idle_timeout = "60s"

@@ -3,9 +3,9 @@ package sessionhttp
 import (
 	"net/http"
 
-	"github.com/bajankristof/goweb/httpapi"
-	"github.com/bajankristof/goweb/httpapi/jsend"
 	"github.com/bajankristof/goweb/principal"
+	"github.com/bajankristof/goweb/restapi"
+	"github.com/bajankristof/goweb/restapi/jsend"
 	"github.com/bajankristof/goweb/session"
 )
 
@@ -26,7 +26,7 @@ const ParamSessionID = "sessionID"
 
 func RevokeHandler(svc *session.Service) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		id, err := httpapi.URLParamUUID(r, ParamSessionID)
+		id, err := restapi.URLParamUUID(r, ParamSessionID)
 		if err != nil {
 			jsend.WriteError(w, r, err)
 			return

@@ -6,7 +6,7 @@ import (
 
 	"github.com/bajankristof/goweb"
 	"github.com/bajankristof/goweb/config"
-	"github.com/bajankristof/goweb/httpapi/cookieutil"
+	"github.com/bajankristof/goweb/cookieutil"
 	"github.com/urfave/cli/v3"
 )
 
@@ -27,7 +27,7 @@ var cmd = &cli.Command{
 		},
 	},
 	Commands: []*cli.Command{
-		cmdServe,
+		cmdStart,
 		cmdDB,
 		cmdHealthcheck,
 	},

@@ -1,13 +1,13 @@
 package sessionhttp
 
 import (
-	"github.com/bajankristof/goweb/httpapi"
+	"github.com/bajankristof/goweb/restapi"
 	"github.com/bajankristof/goweb/session"
 	"github.com/google/uuid"
 )
 
-func newAPISession(s session.Session, currentID uuid.UUID) httpapi.Session {
-	return httpapi.Session{
+func newAPISession(s session.Session, currentID uuid.UUID) restapi.Session {
+	return restapi.Session{
 		ID:         s.ID,
 		UserAgent:  s.UserAgent,
 		Current:    s.ID == currentID,
@@ -17,8 +17,8 @@ func newAPISession(s session.Session, currentID uuid.UUID) httpapi.Session {
 	}
 }
 
-func newAPISessions(list []session.Session, currentID uuid.UUID) httpapi.Sessions {
-	sessions := make(httpapi.Sessions, len(list))
+func newAPISessions(list []session.Session, currentID uuid.UUID) restapi.Sessions {
+	sessions := make(restapi.Sessions, len(list))
 	for i, s := range list {
 		sessions[i] = newAPISession(s, currentID)
 	}

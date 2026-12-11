@@ -4,6 +4,7 @@ import (
 	"context"
 	"log/slog"
 	"slices"
+	"sync"
 )
 
 type handler struct {
@@ -19,9 +20,11 @@ func (h *handler) Enabled(ctx context.Context, level slog.Level) bool {
 }
 
 func (h *handler) Handle(ctx context.Context, r slog.Record) error {
-	args, ok := ctx.Value(argsKey{}).([]any)
-	if ok {
+	if args, ok := ctx.Value(argsKey{}).([]any); ok {
 		r.Add(args...)
+	}
+	if s, ok := ctx.Value(scopeKey{}).(*scope); ok {
+		r.Add(s.snapshot()...)
 	}
 
 	return h.inner.Handle(ctx, r)
@@ -42,7 +45,35 @@ type injectable[T any] interface {
 	WithContext(context.Context) T
 }
 
+type scope struct {
+	mu   sync.Mutex
+	args []any
+}
+
+func (s *scope) add(args []any) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.args = append(s.args, args...)
+}
+
+func (s *scope) snapshot() []any {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return slices.Clone(s.args)
+}
+
+type scopeKey struct{}
+
+func WithScope(ctx context.Context) context.Context {
+	return context.WithValue(ctx, scopeKey{}, &scope{})
+}
+
 func With(ctx context.Context, args ...any) context.Context {
+	if s, ok := ctx.Value(scopeKey{}).(*scope); ok {
+		s.add(args)
+		return ctx
+	}
+
 	a, ok := ctx.Value(argsKey{}).([]any)
 	if !ok {
 		a = []any{}

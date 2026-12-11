@@ -1,4 +1,4 @@
-package httpapi
+package restapi
 
 type Info struct {
 	Version string   `json:"version"`

@@ -3,7 +3,7 @@ package userhttp
 import (
 	"net/http"
 
-	"github.com/bajankristof/goweb/httpapi/jsend"
+	"github.com/bajankristof/goweb/restapi/jsend"
 	"github.com/bajankristof/goweb/user"
 )
 

@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"time"
 
 	"github.com/bajankristof/goweb/auth"
 	"github.com/bajankristof/goweb/config"
@@ -39,7 +40,16 @@ func New(ctx context.Context, cfg *config.Config) (*Platform, error) {
 		return nil, errors.Join(err, p.Close())
 	}
 
-	var err error
+	shutdownOTel, err := setupOTel(ctx)
+	if err != nil {
+		return shutdown(fmt.Errorf("set up opentelemetry: %w", err))
+	}
+	p.closers = append(p.closers, func() error {
+		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		return shutdownOTel(ctx)
+	})
+
 	if p.JWTSigner, err = jwt.NewSigner(cfg.JWT.SigningKey.Unwrap()); err != nil {
 		return shutdown(fmt.Errorf("create jwt signer: %w", err))
 	}

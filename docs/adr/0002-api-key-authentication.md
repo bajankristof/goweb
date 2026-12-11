@@ -10,7 +10,7 @@ Scripts and other non-browser clients need to call the API without the OIDC redi
 ## Decision
 
 - **Keys belong to users.** They are personal access tokens: each key belongs to a user and acts as that user. Keys for machines with no user behind them are out of scope.
-- **Packages:** a domain package `apikey` (`APIKey`, `Store`, `Service`) and `apikey/apikeyhttp` (handlers and an `Authenticate` middleware), the same shape as `session`/`sessionhttp`.
+- **Packages:** a domain package `apikey` (`APIKey`, `Store`, `Service`) and `apikey/apikeyhttp` (handlers and an `APIKeyAuth` middleware), the same shape as `session`/`sessionhttp`.
   ```go
   type APIKey struct {
   	ID         uuid.UUID
@@ -25,12 +25,12 @@ Scripts and other non-browser clients need to call the API without the OIDC redi
   }
   ```
 - **Principal:** it becomes `Principal{UserID, SessionID, APIKeyID}`, and exactly one of the last two is set. Session-only operations (`auth.SignOut`, the sessions list's "current" marker) require `SessionID`. With an API key, `SignOut` returns an `INVALID` error.
-- **Authentication:** `apikey.Service` implements `auth.Authenticator`. Like `authhttp`, `apikeyhttp` exports an `Authenticate` middleware that pairs its credential reader (the bearer token) with the generic `middleware.Authenticate`. `httpserver.NewHandler` chains it after the session one:
+- **Authentication:** `apikey.Service` implements `auth.Authenticator`. Like `authhttp`, `apikeyhttp` exports a middleware, `APIKeyAuth`, that reads its credential (the bearer token); the change that adds it extracts `authhttp.CredentialAuth(read, authenticator)`, which `authhttp.SessionAuth` (session cookie) and `apikeyhttp.APIKeyAuth` (bearer token) both call. The composition root chains it after the session one:
   ```go
-  r.Use(authhttp.Authenticate(a.AuthService))
-  r.Use(apikeyhttp.Authenticate(a.APIKeyService))
+  r.Use(authhttp.SessionAuth(p.AuthService))
+  r.Use(apikeyhttp.APIKeyAuth(p.APIKeyService))
   ```
-  Each `Authenticate` skips the request if a principal is already set, or if its reader finds no credential.
+  Each middleware skips the request if a principal is already set, or if its reader finds no credential.
 - **Transport:** the key is sent as `Authorization: Bearer <key>`. Because it travels in a header, it can't be used for CSRF.
 - **Format:** `gwp_<random>`: two letters for the app plus `p` for "personal", following GitHub's `ghp_`. Projects generated from the template pick their own two letters. A CRC32 checksum suffix, as GitHub uses, is optional; it lets scanners reject random strings without a DB lookup.
 - **Storage:** keys are stored as a SHA-256 hash, which is enough for high-entropy keys. The plaintext is shown once, at creation. A short public prefix is stored so the UI can tell keys apart.

@@ -31,14 +31,16 @@ func Default() *Config {
 			Format: LogFormatText,
 		},
 		Server: ServerConfig{
-			Host:            "",
-			Port:            8080,
-			ReadTimeout:     Duration(15 * time.Second),
-			WriteTimeout:    Duration(15 * time.Second),
-			IdleTimeout:     Duration(60 * time.Second),
-			ShutdownTimeout: Duration(15 * time.Second),
-			MaxBodySize:     1 << 20,
-			AllowedOrigins:  []string{},
+			ListenerConfig: ListenerConfig{
+				Port:              8080,
+				ReadHeaderTimeout: Duration(5 * time.Second),
+				ReadTimeout:       Duration(15 * time.Second),
+				WriteTimeout:      Duration(15 * time.Second),
+				IdleTimeout:       Duration(60 * time.Second),
+				ShutdownTimeout:   Duration(15 * time.Second),
+			},
+			MaxBodySize:    1 << 20,
+			AllowedOrigins: []string{},
 			TrustedProxies: []netip.Prefix{
 				netip.MustParsePrefix("127.0.0.1/32"),
 				netip.MustParsePrefix("::1/128"),
@@ -105,6 +107,7 @@ func (c *Config) Validate() error {
 	if u := c.Server.PublicURL; u.Host == "" || (u.Scheme != "http" && u.Scheme != "https") {
 		errs = append(errs, errors.New("server.public_url must be an absolute http or https url"))
 	}
+	errs = append(errs, c.Server.validate("server")...)
 
 	for name, pc := range c.OIDC {
 		for _, pattern := range pc.AllowedEmails {

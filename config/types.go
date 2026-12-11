@@ -28,17 +28,27 @@ func (d Duration) Unwrap() time.Duration {
 	return time.Duration(d)
 }
 
-type PrivateKey ecdsa.PrivateKey
+type PEM []byte
 
-func (k *PrivateKey) UnmarshalText(text []byte) error {
-	pem := text
-	f := string(text)
-	if !strings.HasPrefix(f, "-----BEGIN") {
-		var err error
-		pem, err = os.ReadFile(f)
-		if err != nil {
-			return fmt.Errorf("read private key file %q: %w", f, err)
-		}
+func (p *PEM) UnmarshalText(text []byte) error {
+	if len(text) == 0 || strings.HasPrefix(string(text), "-----BEGIN") {
+		*p = PEM(text)
+		return nil
+	}
+	b, err := os.ReadFile(string(text))
+	if err != nil {
+		return fmt.Errorf("read pem file %q: %w", text, err)
+	}
+	*p = PEM(b)
+	return nil
+}
+
+type ECDSAPrivateKey ecdsa.PrivateKey
+
+func (k *ECDSAPrivateKey) UnmarshalText(text []byte) error {
+	var pem PEM
+	if err := pem.UnmarshalText(text); err != nil {
+		return err
 	}
 
 	pk, err := jwt.ParsePrivateKeyFromPEM(pem)
@@ -46,11 +56,11 @@ func (k *PrivateKey) UnmarshalText(text []byte) error {
 		return fmt.Errorf("parse private key: %w", err)
 	}
 
-	*k = PrivateKey(*pk)
+	*k = ECDSAPrivateKey(*pk)
 	return nil
 }
 
-func (k *PrivateKey) Unwrap() *ecdsa.PrivateKey {
+func (k *ECDSAPrivateKey) Unwrap() *ecdsa.PrivateKey {
 	return (*ecdsa.PrivateKey)(k)
 }
 

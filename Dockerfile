@@ -87,4 +87,4 @@ USER nonroot:nonroot
 EXPOSE 8080
 
 ENTRYPOINT ["/usr/local/bin/goweb"]
-CMD ["serve"]
+CMD ["start"]

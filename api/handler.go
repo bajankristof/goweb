@@ -1,4 +1,4 @@
-package httpserver
+package api
 
 import (
 	"context"
@@ -10,17 +10,17 @@ import (
 	"github.com/bajankristof/goweb"
 	"github.com/bajankristof/goweb/auth/authhttp"
 	"github.com/bajankristof/goweb/frontend"
-	"github.com/bajankristof/goweb/httpapi"
-	"github.com/bajankristof/goweb/httpapi/httplog"
-	"github.com/bajankristof/goweb/httpapi/jsend"
-	"github.com/bajankristof/goweb/httpapi/middleware"
+	"github.com/bajankristof/goweb/middleware"
 	"github.com/bajankristof/goweb/platform"
+	"github.com/bajankristof/goweb/restapi"
+	"github.com/bajankristof/goweb/restapi/jsend"
 	"github.com/bajankristof/goweb/session/sessionhttp"
 	"github.com/bajankristof/goweb/user/userhttp"
 	"github.com/bajankristof/trustedproxy"
 	"github.com/go-chi/chi/v5"
 	chimiddleware "github.com/go-chi/chi/v5/middleware"
 	"github.com/go-chi/cors"
+	"go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp"
 )
 
 func NewHandler(p *platform.Platform) (http.Handler, error) {
@@ -43,13 +43,14 @@ func NewHandler(p *platform.Platform) (http.Handler, error) {
 		return nil, err
 	}
 
-	authenticate := authhttp.Authenticate(p.AuthService)
+	auth := authhttp.SessionAuth(p.AuthService)
 
 	r := chi.NewRouter()
+	r.Use(middleware.RouteLabels)
 	r.Use(chimiddleware.Recoverer)
 	r.Use(middleware.RequestID)
 	r.Use(trust.Handler)
-	r.Use(httplog.RequestLogger(slog.Default()))
+	r.Use(middleware.RequestLogger(slog.Default()))
 	r.Use(cop.Handler)
 	r.Use(cors.Handler(cors.Options{
 		AllowedOrigins:   cfg.AllowedOrigins,
@@ -59,7 +60,10 @@ func NewHandler(p *platform.Platform) (http.Handler, error) {
 		AllowCredentials: true,
 		MaxAge:           300,
 	}))
-	r.Use(middleware.SecurityHeaders(cfg.IsSecure()))
+	r.Use(middleware.BrowserDefaults)
+	if cfg.IsSecure() {
+		r.Use(middleware.HSTS(365 * 24 * time.Hour))
+	}
 	r.Use(chimiddleware.RequestSize(cfg.MaxBodySize.Int64()))
 
 	r.Get("/healthz", func(w http.ResponseWriter, r *http.Request) {
@@ -78,19 +82,19 @@ func NewHandler(p *platform.Platform) (http.Handler, error) {
 	})
 
 	r.Group(func(r chi.Router) {
-		r.Use(middleware.NoStore)
+		r.Use(middleware.CacheControl("no-store"))
 
-		r.With(authenticate).Get(authhttp.PathSignIn, authhttp.SignInHandler(p.OIDCFlow, cfg.PublicURL.Unwrap()))
+		r.With(auth).Get(authhttp.PathSignIn, authhttp.SignInHandler(p.OIDCFlow, cfg.PublicURL.Unwrap()))
 		r.Get(authhttp.PathCallback, authhttp.CallbackHandler(p.OIDCFlow, p.AuthService))
-		r.With(authenticate).Post(authhttp.PathSignOut, authhttp.SignOutHandler(p.AuthService))
+		r.With(auth).Post(authhttp.PathSignOut, authhttp.SignOutHandler(p.AuthService))
 
 		r.Route("/api/v1", func(r chi.Router) {
-			r.Use(authenticate)
+			r.Use(auth)
 
 			r.Get("/info", func(w http.ResponseWriter, r *http.Request) {
-				jsend.Write(w, r, httpapi.Info{
+				jsend.Write(w, r, restapi.Info{
 					Version: goweb.Version,
-					Auth:    httpapi.AuthInfo{Providers: p.OIDCFlow.Providers()},
+					Auth:    restapi.AuthInfo{Providers: p.OIDCFlow.Providers()},
 				})
 			})
 			r.Get("/users/me", userhttp.GetCurrentHandler(p.UserService))
@@ -105,5 +109,5 @@ func NewHandler(p *platform.Platform) (http.Handler, error) {
 
 	r.Mount("/", fe)
 
-	return r, nil
+	return otelhttp.NewHandler(r, "goweb.api"), nil
 }
