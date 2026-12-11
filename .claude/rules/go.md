@@ -21,7 +21,7 @@ paths:
 - Optional settings are option functions (`...Option`, `WithX`); required dependencies are positional.
 - Export a type when callers name, build or receive it; exported types keep unexported fields and get a constructor. Context keys, options structs and package-internal helpers stay unexported.
 - Optional values are `null.Value[T]` (`guregu/null/v6`), never pointers.
-- Struct fields holding dependencies are named package + type (`UserStore`, `JWTSigner`). A function taking one service calls it `svc`.
+- Struct fields holding dependencies are named package + type (`UserStore`, `JWTSigner`), except inside a struct whose name already says the type (`auth.Stores{Users, Sessions}`). A function taking one service calls it `svc`.
 - Domain types carry no JSON tags. Use `encoding/json/v2` and `jsontext`; the unknown-member fallback tag is `json:",embed"`.
 
 ## Services and stores
@@ -35,7 +35,7 @@ paths:
 
 - Domain sentinels are `goweb.Errorf(code, "lowercase message")`, a valid Go error string clients also see. Declare an `Err…` var only when callers match it with `errors.Is`; its message spells out its name (`ErrProviderNotFound` → "provider not found").
 - Name sentinels after a condition (`ErrNotFound`) or the bare noun of the failing operation (`ErrDiscovery`), never with a `Failed` suffix. They live in the package's main file.
-- Wrap as `"verb noun: %w"`; the callee's message says what's wrong and the caller names the operation. Stores turn driver errors into domain errors.
+- Wrap as `"verb noun: %w"`; the callee's message says what's wrong and the caller names the operation. Add detail to a sentinel as `"%w: detail"`, and name where parsing failed as `"<name>: %w"`. Stores turn driver errors into domain errors.
 - Log once, at the boundary: `INTERNAL` at Error, everything else at Debug at most.
 
 ## Telemetry

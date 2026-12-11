@@ -19,44 +19,6 @@ type Server struct {
 	shutdownTimeout time.Duration
 }
 
-type Option func(*Server)
-
-func WithTLS(cert tls.Certificate) Option {
-	return func(s *Server) {
-		s.inner.TLSConfig = &tls.Config{Certificates: []tls.Certificate{cert}, MinVersion: tls.VersionTLS12}
-	}
-}
-
-func WithReadHeaderTimeout(d time.Duration) Option {
-	return func(s *Server) {
-		s.inner.ReadHeaderTimeout = d
-	}
-}
-
-func WithReadTimeout(d time.Duration) Option {
-	return func(s *Server) {
-		s.inner.ReadTimeout = d
-	}
-}
-
-func WithWriteTimeout(d time.Duration) Option {
-	return func(s *Server) {
-		s.inner.WriteTimeout = d
-	}
-}
-
-func WithIdleTimeout(d time.Duration) Option {
-	return func(s *Server) {
-		s.inner.IdleTimeout = d
-	}
-}
-
-func WithShutdownTimeout(d time.Duration) Option {
-	return func(s *Server) {
-		s.shutdownTimeout = d
-	}
-}
-
 func New(handler http.Handler, addr string, opts ...Option) *Server {
 	s := &Server{
 		inner:           &http.Server{Addr: addr, Handler: handler},
@@ -95,4 +57,42 @@ func (s *Server) Run(ctx context.Context) error {
 	slog.InfoContext(ctx, "server started", "addr", ln.Addr().String(), "tls", s.inner.TLSConfig != nil)
 
 	return g.Wait()
+}
+
+type Option func(*Server)
+
+func WithTLS(cert tls.Certificate) Option {
+	return func(s *Server) {
+		s.inner.TLSConfig = &tls.Config{Certificates: []tls.Certificate{cert}, MinVersion: tls.VersionTLS12}
+	}
+}
+
+func WithReadHeaderTimeout(d time.Duration) Option {
+	return func(s *Server) {
+		s.inner.ReadHeaderTimeout = d
+	}
+}
+
+func WithReadTimeout(d time.Duration) Option {
+	return func(s *Server) {
+		s.inner.ReadTimeout = d
+	}
+}
+
+func WithWriteTimeout(d time.Duration) Option {
+	return func(s *Server) {
+		s.inner.WriteTimeout = d
+	}
+}
+
+func WithIdleTimeout(d time.Duration) Option {
+	return func(s *Server) {
+		s.inner.IdleTimeout = d
+	}
+}
+
+func WithShutdownTimeout(d time.Duration) Option {
+	return func(s *Server) {
+		s.shutdownTimeout = d
+	}
 }

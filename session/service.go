@@ -13,8 +13,12 @@ type Service struct {
 	idleTimeout time.Duration
 }
 
-func NewService(store Store, idleTimeout time.Duration) *Service {
-	return &Service{store: store, idleTimeout: idleTimeout}
+func NewService(store Store, opts ...ServiceOption) *Service {
+	s := &Service{store: store, idleTimeout: 30 * 24 * time.Hour}
+	for _, opt := range opts {
+		opt(s)
+	}
+	return s
 }
 
 func (s *Service) List(ctx context.Context) ([]Session, error) {
@@ -46,4 +50,12 @@ func (s *Service) Revoke(ctx context.Context, id uuid.UUID) error {
 	}
 
 	return s.store.Revoke(ctx, p.UserID, id)
+}
+
+type ServiceOption func(*Service)
+
+func WithIdleTimeout(d time.Duration) ServiceOption {
+	return func(s *Service) {
+		s.idleTimeout = d
+	}
 }

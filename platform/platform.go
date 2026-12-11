@@ -95,7 +95,7 @@ func New(ctx context.Context, cfg *config.Config) (*Platform, error) {
 		auth.WithSessionMaxAge(cfg.Auth.SessionMaxAge.Unwrap()),
 	)
 	p.UserService = user.NewService(p.UserStore)
-	p.SessionService = session.NewService(p.SessionStore, cfg.Auth.SessionIdleTimeout.Unwrap())
+	p.SessionService = session.NewService(p.SessionStore, session.WithIdleTimeout(cfg.Auth.SessionIdleTimeout.Unwrap()))
 
 	return p, nil
 }
